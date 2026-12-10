@@ -1,0 +1,27 @@
+{
+  // Konfigurasi Cloudflare Workers untuk Sistem Pembuatan Jadwal Kapal.
+  // Dokumentasi: https://developers.cloudflare.com/workers/wrangler/configuration/
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jadwal-kapal-dumai",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-08-04",
+
+  // Frontend statis disajikan langsung oleh Cloudflare dari folder frontend/.
+  "assets": {
+    "directory": "./frontend",
+    "binding": "ASSETS"
+  },
+
+  // Database online. Ganti database_id dengan hasil `wrangler d1 create`.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jadwal-kapal-db",
+      "database_id": "59fdf865-e158-43e0-bca5-bade63fadfc2"
+    }
+  ],
+
+  "observability": {
+    "enabled": true
+  }
+}
