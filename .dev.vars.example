@@ -1,0 +1,8 @@
+# Salin file ini menjadi .dev.vars untuk pengembangan lokal (wrangler dev).
+# File .dev.vars TIDAK boleh diunggah ke GitHub.
+# Untuk produksi, isi lewat `wrangler secret put` (lihat README).
+
+SUPERADMIN_USERNAME=ELDHI
+SUPERADMIN_PASSWORD=ganti-dengan-password-kuat
+SUPERADMIN_NAME=Muhammad Eldhi
+SESSION_HOURS=12
