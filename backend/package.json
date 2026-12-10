@@ -1,0 +1,13 @@
+{
+  "name": "jadwal-kapal-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend autentikasi dan manajemen akun untuk Sistem Pembuatan Jadwal Kapal.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#082f49">
+  <meta name="description" content="Sistem pembuatan jadwal keberangkatan kapal.">
+  <title>JADWAL KEBERANGKATAN KAPAL</title>
+  <link rel="manifest" href="manifest.json?v=2">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png?v=2">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JADWAL KEBERANGKATAN">
+  <meta name="application-name" content="JADWAL KEBERANGKATAN">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-loader" id="appLoader" role="status" aria-live="polite" aria-label="Memuat aplikasi">
+  <div class="app-loader-inner">
+    <img class="app-loader-logo" src="assets/logo.png?v=2" alt="Logo JADWAL KEBERANGKATAN">
+    <span class="app-loader-text">LOADING<span class="app-loader-dots" aria-hidden="true">...</span></span>
+    <span class="app-loader-bar" aria-hidden="true"><span></span></span>
+  </div>
+</div>
+
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+  <symbol id="i-ship" viewBox="0 0 24 24">
+    <path d="M3.5 15.5h17l-2.8 4.5H6.3l-2.8-4.5Z"/>
+    <path d="M6.5 15.5v-6h11v6"/>
+    <path d="M9.5 9.5V6h5v3.5"/>
+    <path d="M12 3v3"/>
+  </symbol>
+  <symbol id="i-form" viewBox="0 0 24 24">
+    <rect x="4" y="3.5" width="16" height="17" rx="2.5"/>
+    <path d="M8 8h8M8 12h8M8 16h5"/>
+  </symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24">
+    <path d="M6 3h8l4 4v14H6V3Z"/>
+    <path d="M14 3v5h4M9 12h6M9 16h6"/>
+  </symbol>
+  <symbol id="i-image" viewBox="0 0 24 24">
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+    <circle cx="8.5" cy="9.5" r="1.5"/>
+    <path d="m5.5 17 4.8-4.8 3.2 3.2 2-2 3 3"/>
+  </symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24">
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/>
+    <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"/>
+  </symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24">
+    <path d="M12 15.5V4.5m0 0-4 4m4-4 4 4"/>
+    <path d="M5 15v4.5h14V15"/>
+  </symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24">
+    <path d="M4.5 10a7.8 7.8 0 1 1 1.9 8"/>
+    <path d="M4 4.5V10h5.5"/>
+  </symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24">
+    <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>
+    <circle cx="12" cy="12" r="2.8"/>
+  </symbol>
+  <symbol id="i-download" viewBox="0 0 24 24">
+    <path d="M12 3.5v11m0 0 4-4m-4 4-4-4"/>
+    <path d="M4.5 16v4.5h15V16"/>
+  </symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24">
+    <path d="M7 9V3.5h10V9"/>
+    <rect x="3.5" y="9" width="17" height="8.5" rx="2"/>
+    <path d="M7 14h10v6.5H7V14Z"/>
+    <path d="M17.5 12h.01"/>
+  </symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24">
+    <path d="M19 12H5m0 0 6-6m-6 6 6 6"/>
+  </symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24">
+    <path d="M5 12h14m0 0-6-6m6 6-6 6"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="m5 12.5 4.3 4.2L19 6.8"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24">
+    <path d="M12 3.5 21 20H3l9-16.5Z"/>
+    <path d="M12 9v5M12 17h.01"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="M12 7v5.3l3.3 2"/>
+  </symbol>
+  <symbol id="i-move" viewBox="0 0 24 24">
+    <path d="M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/>
+  </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24">
+    <path d="M12 5v14M5 12h14"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24">
+    <path d="M4 7h16M9.5 3.5h5M6.5 7l.8 12.5h9.4L17.5 7"/>
+    <path d="M10 10.5v6M14 10.5v6"/>
+  </symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24">
+    <path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20Z"/>
+    <path d="m12.8 7 4.2 4.2"/>
+  </symbol>
+  <symbol id="i-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="3.8"/>
+    <path d="M4.5 20.5c.6-4 3.5-6 7.5-6s6.9 2 7.5 6"/>
+  </symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24">
+    <rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/>
+    <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>
+    <path d="M12 15v2"/>
+  </symbol>
+  <symbol id="i-key" viewBox="0 0 24 24">
+    <circle cx="8" cy="8" r="4"/>
+    <path d="m11 11 8.5 8.5M16 16l2-2M19 19l2-2"/>
+  </symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24">
+    <path d="M3 3l18 18"/>
+    <path d="M10.6 5.7A10.9 10.9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.9M6.2 6.2C4 7.8 2.5 12 2.5 12S6 18.5 12 18.5a9.7 9.7 0 0 0 4.3-1"/>
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+  </symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24">
+    <path d="M9.5 3.5H5v17h4.5"/>
+    <path d="M14 8l4 4-4 4M18 12H9"/>
+  </symbol>
+  <symbol id="i-users" viewBox="0 0 24 24">
+    <circle cx="9" cy="8.5" r="3.4"/>
+    <path d="M2.8 20c.5-3.3 3-5 6.2-5s5.7 1.7 6.2 5"/>
+    <path d="M16 5.6a3.4 3.4 0 0 1 0 5.8M18.2 15.4c1.8.5 2.8 2 3 4.6"/>
+  </symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24">
+    <path d="M12 2.8 20 6v6.2c0 4.6-3.4 7.6-8 9-4.6-1.4-8-4.4-8-9V6l8-3.2Z"/>
+    <path d="m8.6 11.8 2.4 2.4 4.4-4.7"/>
+  </symbol>
+  <symbol id="i-power" viewBox="0 0 24 24">
+    <path d="M12 3v8"/>
+    <path d="M7.2 6.2a7.7 7.7 0 1 0 9.6 0"/>
+  </symbol>
+  <symbol id="i-calendar-plus" viewBox="0 0 24 24">
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/>
+    <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"/>
+    <path d="M12 12.5v5M9.5 15h5"/>
+  </symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24">
+    <path d="M20 11.5A8 8 0 1 0 18 17"/>
+    <path d="M20 5v6.5h-6.5"/>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 24 24">
+    <path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>
+  </symbol>
+</svg>
+
+<a class="skip-link" href="#mainContent">Lewati ke konten</a>
+
+<!-- Halaman Login -->
+<main class="auth-screen" id="loginScreen" aria-labelledby="loginTitle">
+  <div class="auth-backdrop" aria-hidden="true">
+    <span class="auth-orb auth-orb--one"></span>
+    <span class="auth-orb auth-orb--two"></span>
+    <span class="auth-grid"></span>
+  </div>
+  <div class="auth-shell">
+    <aside class="auth-brand-panel" aria-hidden="true">
+      <div class="auth-brand-top">
+        <span class="auth-brand-mark"><svg class="icon"><use href="#i-ship"></use></svg></span>
+        <div class="auth-brand-copy"><strong>Jadwal Kapal</strong></div>
+      </div>
+      <div class="auth-brand-body">
+        <p class="auth-brand-kicker">SISTEM PEMBUATAN JADWAL KAPAL</p>
+        <h2>KELOLA JADWAL KEBERANGKATAN DALAM SATU PANEL SISTEM</h2>
+        <p>SUSUN JADWAL, LALU UNDUH DOKUMEN RESMI DALAM FORMAT PDF DAN PNG</p>
+      </div>
+      <ul class="auth-brand-points">
+        <li><svg class="icon"><use href="#i-check"></use></svg> INPUT JADWAL CEPAT DAN TERSTRUKTUR</li>
+        <li><svg class="icon"><use href="#i-check"></use></svg> PRATINJAU DOKUMEN RESMI</li>
+        <li><svg class="icon"><use href="#i-check"></use></svg> UNDUH PDF &amp; PNG</li>
+      </ul>
+      <div class="auth-brand-footer">
+        <span class="auth-brand-dot"></span>
+        Batam &middot; Kepulauan Riau
+      </div>
+    </aside>
+
+    <div class="auth-card">
+      <div class="auth-card-brand">
+        <span class="auth-brand-mark"><svg class="icon"><use href="#i-ship"></use></svg></span>
+        <div class="auth-brand-copy"><strong>Jadwal Kapal</strong></div>
+      </div>
+      <div class="auth-heading">
+        <span class="auth-badge"><svg class="icon"><use href="#i-shield"></use></svg> Akses Terbatas</span>
+        <p class="auth-system-title">SISTEM PEMBUATAN JADWAL KAPAL</p>
+        <h1 id="loginTitle">SELAMAT DATANG</h1>
+      </div>
+      <form class="auth-form" id="loginForm" novalidate>
+        <div class="auth-field">
+          <label for="loginUsername">Nama Pengguna</label>
+          <div class="auth-input">
+            <svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg>
+            <input type="text" id="loginUsername" name="username" placeholder="NAMA PENGGUNA" autocomplete="username" spellcheck="false" required maxlength="32">
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="loginPassword">Kata Sandi</label>
+          <div class="auth-input">
+            <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+            <input type="password" id="loginPassword" name="password" placeholder="KATA SANDI" autocomplete="current-password" required maxlength="128">
+            <button class="auth-eye" type="button" id="togglePassword" aria-label="Tampilkan kata sandi" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+            </button>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="loginActivityCode">Kode Aktivitas</label>
+          <div class="auth-code" aria-live="polite">
+            <strong class="auth-code-digits" id="activityCodeDigits">•••••</strong>
+          </div>
+          <div class="auth-input">
+            <svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>
+            <input type="text" id="loginActivityCode" name="activityCode" placeholder="KODE VERIFIKASI" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{5}" required maxlength="5" spellcheck="false">
+          </div>
+        </div>
+        <div class="auth-alert" id="loginAlert" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+          <span id="loginAlertText"></span>
+        </div>
+        <button class="auth-submit" type="submit" id="loginBtn">
+          <span class="auth-submit-spinner" aria-hidden="true"></span>
+          <span id="loginBtnLabel">LOGIN</span>
+          <svg class="icon auth-submit-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+        </button>
+      </form>
+      <p class="auth-copyright">Hak Cipta &copy; 2026 Muhammad Eldhi</p>
+    </div>
+  </div>
+</main>
+
+<div id="appShell" hidden>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg class="icon"><use href="#i-ship"></use></svg>
+      </span>
+      <div class="brand-copy">
+        <strong>JADWAL KAPAL</strong>
+        <span>PANEL JADWAL KEBERANGKATAN</span>
+      </div>
+    </div>
+    <nav class="view-tabs" id="shipTabs" aria-label="Navigasi halaman">
+      <button class="view-tab is-active" type="button" data-view="input" aria-current="page">
+        <svg class="icon" aria-hidden="true"><use href="#i-form"></use></svg>
+        <span>Input Jadwal</span>
+      </button>
+      <button class="view-tab" type="button" data-view="preview">
+        <svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg>
+        <span>Pratinjau Jadwal</span>
+      </button>
+      <button class="admin-entry" type="button" id="openAdminBtn" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>
+        <span>Manajemen Akun</span>
+      </button>
+    </nav>
+    <div class="header-account" id="headerAccount">
+      <div class="header-profile">
+        <button class="header-user" type="button" id="profileMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="profileMenu" title="Menu profil">
+          <span class="header-avatar" id="headerAvatar" aria-hidden="true">U</span>
+          <span class="header-user-copy">
+            <strong id="headerUserName">Pengguna</strong>
+            <span class="role-chip" id="headerUserRole">USER</span>
+          </span>
+        </button>
+        <div class="profile-menu" id="profileMenu" role="menu" aria-labelledby="profileMenuBtn" hidden>
+          <button class="profile-menu-item" type="button" id="profileResetPasswordBtn" role="menuitem">
+            <svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>
+            Reset Kata Sandi
+          </button>
+        </div>
+      </div>
+      <button class="header-logout" type="button" id="logoutBtn" title="Keluar dari akun" aria-label="Keluar dari akun">
+        <svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="app-main" id="mainContent">
+  <section class="view is-active" id="inputView" aria-labelledby="inputTitle">
+    <div class="page-intro">
+      <div class="page-intro-copy">
+        <h1 id="inputTitle">JADWAL KEBERANGKATAN</h1>
+      </div>
+      <div class="intro-badge" aria-hidden="true">
+        <span class="badge-icon"><svg class="icon"><use href="#i-ship"></use></svg></span>
+        <div><strong id="groupCountBadge">7 KELOMPOK KEBERANGKATAN</strong><span>1 NAMA KAPAL UNTUK SETIAP JAM</span></div>
+      </div>
+    </div>
+
+    <form id="scheduleForm" novalidate>
+      <div class="info-grid">
+        <section class="card info-card" aria-labelledby="companyCardTitle">
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>
+            <div class="card-head-copy">
+              <h2 id="companyCardTitle">Identitas Perusahaan</h2>
+            </div>
+          </div>
+          <div class="field company-field">
+            <label for="companyNameInput">Nama Perusahaan</label>
+            <input type="text" id="companyNameInput" maxlength="120" placeholder="Contoh: PT. LESTARI INDOMA BAHARI" autocomplete="organization">
+          </div>
+        </section>
+
+        <section class="card info-card" aria-labelledby="dateCardTitle">
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-calendar"></use></svg></span>
+            <div class="card-head-copy">
+              <h2 id="dateCardTitle">Hari &amp; Tanggal</h2>
+            </div>
+          </div>
+          <div class="info-fields">
+            <div class="field">
+              <label for="daySelect">Hari</label>
+              <select id="daySelect">
+                <option value="">Pilih hari</option>
+                <option value="Senin">Senin</option>
+                <option value="Selasa">Selasa</option>
+                <option value="Rabu">Rabu</option>
+                <option value="Kamis">Kamis</option>
+                <option value="Jumat">Jumat</option>
+                <option value="Sabtu">Sabtu</option>
+                <option value="Minggu">Minggu</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dateInput">Tanggal</label>
+              <input type="date" id="dateInput" lang="id">
+            </div>
+          </div>
+          <div class="date-preview is-empty" id="datePreview">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+            <span id="dateDisplayText">Pilih hari dan tanggal keberangkatan.</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="card schedule-builder" aria-labelledby="builderTitle">
+        <div class="builder-head">
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-ship"></use></svg></span>
+            <div class="card-head-copy">
+              <h2 id="builderTitle">Nama Kapal per Jam Keberangkatan</h2>
+            </div>
+          </div>
+          <div class="builder-tools">
+            <div class="selection-meter" aria-live="polite">
+              <strong id="selectionCount">0</strong>
+              <span>/ <span id="selectionTotal">7</span> dipilih</span>
+            </div>
+            <button class="btn btn-soft btn-sm" type="button" id="addRouteBtn">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+              Tambah Rute
+            </button>
+          </div>
+        </div>
+        <div class="progress-track" id="builderProgress" role="progressbar" aria-label="Progres pengisian nama kapal" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0">
+          <span class="progress-fill" id="progressFill"></span>
+        </div>
+        <div class="entry-table">
+          <div class="entry-thead" aria-hidden="true">
+            <span>Jam</span>
+            <span>Rute</span>
+            <span>Kapal</span>
+            <span>Aksi</span>
+          </div>
+          <div id="departureRows"></div>
+        </div>
+      </section>
+
+      <section class="card media-card" aria-labelledby="mediaCardTitle">
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-image"></use></svg></span>
+          <div class="card-head-copy">
+            <h2 id="mediaCardTitle">Foto Kapal &amp; Logo</h2>
+          </div>
+        </div>
+        <div class="media-grid">
+          <section class="media-group" aria-labelledby="photoGroupTitle">
+            <div class="media-group-head">
+              <h3 id="photoGroupTitle">
+                <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
+                Foto Kapal
+              </h3>
+              <span class="photo-tag" id="photoTag">Belum ada foto</span>
+            </div>
+            <div class="photo-editor">
+              <div class="photo-frame" id="photoFrame">
+                <img id="photoPreview" alt="Pratinjau foto kapal yang diunggah" hidden>
+                <span class="photo-placeholder" id="photoPlaceholder">
+                  <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
+                  <strong>Belum ada foto kapal</strong>
+                  <span>Pilih foto dari perangkat Anda. Foto akan tampil di bawah tabel jadwal.</span>
+                </span>
+              </div>
+              <div class="photo-copy">
+                <p class="photo-status" id="photoStatus">Belum ada foto kapal</p>
+                <div class="button-row photo-actions">
+                  <button class="btn btn-soft btn-sm" type="button" id="choosePhotoBtn">
+                    <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+                    <span id="choosePhotoLabel">Pilih Foto</span>
+                  </button>
+                  <button class="btn btn-outline btn-sm" type="button" id="removePhotoBtn" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+                    Hapus Foto
+                  </button>
+                </div>
+                <input type="file" id="photoInput" accept="image/png,image/jpeg,image/webp" hidden>
+              </div>
+            </div>
+          </section>
+
+          <section class="media-group" aria-labelledby="midLogoGroupTitle">
+            <div class="media-group-head">
+              <h3 id="midLogoGroupTitle">
+                <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+                Logo Tengah
+              </h3>
+              <span class="media-hint">PNG, JPG, WEBP, SVG</span>
+            </div>
+            <div class="logo-editor">
+              <div class="logo-frame" id="midLogoFrame">
+                <img id="midLogoPreview" alt="Pratinjau logo tengah" hidden>
+                <span class="logo-placeholder" id="midLogoPlaceholder">
+                  <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
+                  <span>Logo tengah</span>
+                </span>
+              </div>
+              <div class="logo-copy">
+                <p class="logo-status" id="midLogoStatus">Belum ada logo tengah</p>
+                <div class="button-row logo-action">
+                  <button class="btn btn-soft btn-sm" type="button" id="chooseMidLogoBtn">
+                    <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+                    Pilih Logo Tengah
+                  </button>
+                  <button class="btn btn-outline btn-sm" type="button" id="removeMidLogoBtn" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+                    Hapus Foto
+                  </button>
+                </div>
+                <input type="file" id="midLogoInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+              </div>
+            </div>
+          </section>
+
+          <section class="media-group" aria-labelledby="logoGroupTitle">
+            <div class="media-group-head">
+              <h3 id="logoGroupTitle">
+                <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+                Logo Atas
+              </h3>
+              <span class="media-hint">PNG, JPG, WEBP, SVG</span>
+            </div>
+            <div class="logo-editor">
+              <div class="logo-frame" id="logoFrame">
+                <img id="logoPreview" alt="Pratinjau logo perusahaan" hidden>
+                <span class="logo-placeholder" id="logoPlaceholder">
+                  <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
+                  <span>Logo</span>
+                </span>
+              </div>
+              <div class="logo-copy">
+                <div class="button-row logo-action">
+                  <button class="btn btn-soft btn-sm" type="button" id="chooseLogoBtn">
+                    <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+                    Ganti Logo Atas
+                  </button>
+                  <button class="btn btn-outline btn-sm" type="button" id="removeLogoBtn" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+                    Hapus Foto
+                  </button>
+                </div>
+                <input type="file" id="logoInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <div class="save-indicator" id="saveIndicator">
+          <span class="save-indicator-icon" aria-hidden="true"><svg class="icon"><use href="#i-check"></use></svg></span>
+          <div class="save-copy">
+            <strong id="saveStatus" role="status" aria-live="polite">Penyimpanan otomatis aktif</strong>
+            <span id="saveStatusDetail">Data disimpan di browser perangkat ini.</span>
+          </div>
+        </div>
+        <div class="form-buttons">
+          <button class="btn btn-outline" type="button" id="resetBtn">
+            <svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>
+            Reset
+          </button>
+          <button class="btn btn-primary btn-lg" type="button" id="showBtn">
+            <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+            Tampilkan Jadwal
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section class="view" id="previewView" aria-labelledby="previewTitle" hidden>
+    <div class="page-intro">
+      <div class="page-intro-copy">
+        <h1 id="previewTitle">HASIL JADWAL KEBERANGKATAN</h1>
+      </div>
+      <div class="preview-actions">
+        <button class="btn btn-ghost" type="button" id="backToInputBtn">
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+          Kembali ke Input
+        </button>
+        <button class="btn btn-outline" type="button" id="printBtn">
+          <svg class="icon" aria-hidden="true"><use href="#i-printer"></use></svg>
+          Cetak Jadwal
+        </button>
+        <button class="btn btn-outline" type="button" id="pngBtn">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <svg class="icon btn-icon" aria-hidden="true"><use href="#i-image"></use></svg>
+          <span id="pngBtnLabel">Download Foto PNG</span>
+        </button>
+        <button class="btn btn-primary" type="button" id="pdfBtn">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <svg class="icon btn-icon" aria-hidden="true"><use href="#i-download"></use></svg>
+          <span id="pdfBtnLabel">Download PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="paper-caption">
+      <span class="paper-caption-left">
+        <svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg>
+        Dokumen resmi
+      </span>
+      <span class="scroll-hint">
+        <svg class="icon" aria-hidden="true"><use href="#i-move"></use></svg>
+        Geser untuk melihat seluruh jadwal
+      </span>
+    </div>
+
+    <div class="paper-scroll">
+      <article class="schedule-paper" id="schedulePaper" aria-label="Dokumen jadwal keberangkatan Batam">
+        <div class="paper-decor" aria-hidden="true">
+          <span class="paper-decor-dots paper-decor-dots--blue"></span>
+          <span class="paper-decor-dots paper-decor-dots--blue-soft"></span>
+          <span class="paper-decor-curve"></span>
+        </div>
+        <header class="doc-header">
+          <div class="doc-logo-wrap">
+            <img class="doc-logo" id="docLogo" alt="Logo perusahaan" hidden>
+            <div class="doc-logo-fallback" id="docLogoFallback">LOGO</div>
+          </div>
+          <p class="doc-company-name" id="docCompanyName"></p>
+          <span class="doc-rule" aria-hidden="true"></span>
+          <h2 class="doc-title">Jadwal Keberangkatan Batam</h2>
+          <p class="doc-date is-empty" id="docDate">Hari dan tanggal belum diatur</p>
+        </header>
+
+        <div class="doc-schedule" role="table" aria-label="Jadwal keberangkatan Batam">
+          <div class="doc-watermark" aria-hidden="true">
+            <img id="docWatermark" alt="">
+          </div>
+          <div class="doc-schedule-head" role="row">
+            <span class="doc-col-time" role="columnheader">JAM</span>
+            <span class="doc-col-route" role="columnheader">RUTE</span>
+            <span class="doc-col-name" role="columnheader">KAPAL</span>
+          </div>
+          <div class="doc-schedule-body" id="docScheduleBody" role="rowgroup"></div>
+        </div>
+
+        <figure class="doc-photo" id="docPhotoWrap" hidden>
+          <img id="docPhoto" alt="Foto kapal">
+        </figure>
+      </article>
+    </div>
+  </section>
+</main>
+
+<!-- Dashboard SUPERADMIN -->
+<main class="admin-view" id="adminView" hidden aria-labelledby="adminTitle">
+  <div class="admin-inner">
+    <div class="admin-head">
+      <div class="admin-head-copy">
+        <span class="admin-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> PANEL SUPERADMIN</span>
+        <h1 id="adminTitle">Manajemen Akun USER</h1>
+      </div>
+      <div class="admin-head-actions">
+        <button class="btn btn-outline btn-sm" type="button" id="backToScheduleBtn">
+          <svg class="icon" aria-hidden="true"><use href="#i-ship"></use></svg> Buka Jadwal Kapal
+        </button>
+      </div>
+    </div>
+
+    <div class="admin-meta-grid">
+      <div class="admin-meta-card">
+        <span class="admin-meta-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+        <div><strong id="statTotalUsers">0</strong><span>TOTAL USER</span></div>
+      </div>
+      <div class="admin-meta-card">
+        <span class="admin-meta-icon is-success"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
+        <div><strong id="statActiveUsers">0</strong><span>USER AKTIF</span></div>
+      </div>
+      <div class="admin-meta-card">
+        <span class="admin-meta-icon is-warn"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+        <div><strong id="statInactiveUsers">0</strong><span>NONAKTIF / KEDALUWARSA</span></div>
+      </div>
+      <div class="admin-meta-card">
+        <span class="admin-meta-icon is-code"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></span>
+        <div><strong>OTOMATIS</strong><span>KODE AKTIVITAS</span></div>
+      </div>
+    </div>
+
+    <div class="admin-layout">
+      <section class="card admin-form-card" aria-labelledby="createUserTitle">
+        <div class="admin-card-head">
+          <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></span>
+          <div>
+            <h2 id="createUserTitle">TAMBAH USER BARU</h2>
+          </div>
+        </div>
+        <form id="createUserForm" class="admin-form" novalidate>
+          <div class="field">
+            <label for="newUsername">Username</label>
+            <input id="newUsername" name="username" type="text" placeholder="Contoh: budi.santoso" autocomplete="off" maxlength="32" required>
+          </div>
+          <div class="field">
+            <label for="newName">Nama Pengguna</label>
+            <input id="newName" name="name" type="text" placeholder="Nama lengkap pemilik akun" maxlength="80" required>
+          </div>
+          <div class="field">
+            <label for="newPassword">Password</label>
+            <div class="admin-pass-wrap">
+              <input id="newPassword" name="password" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password" maxlength="128" required>
+              <button class="admin-pass-eye" type="button" id="toggleNewPassword" aria-label="Tampilkan kata sandi">
+                <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="newRole">Role</label>
+            <input id="newRole" type="text" value="USER" readonly aria-readonly="true">
+          </div>
+          <div class="ship-editor" id="createShipEditor">
+            <div class="ship-editor-head">
+              <span class="ship-editor-title">
+                <svg class="icon" aria-hidden="true"><use href="#i-ship"></use></svg>
+                PENGATURAN NAMA KAPAL
+              </span>
+            </div>
+            <div class="ship-rows" id="createShipRows"></div>
+            <button class="btn btn-soft btn-sm ship-add-btn" type="button" id="addShipBtn">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+              TAMBAH NAMA KAPAL
+            </button>
+          </div>
+          <button class="btn btn-primary admin-submit" type="submit" id="createUserBtn">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <svg class="icon btn-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+            <span id="createUserBtnLabel">TAMBAH USER</span>
+          </button>
+        </form>
+      </section>
+
+      <section class="card admin-table-card" aria-labelledby="userListTitle">
+        <div class="admin-table-head">
+          <div class="admin-card-head">
+            <span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+            <div>
+              <h2 id="userListTitle">DAFTAR USER</h2>
+              <p id="userListSubtitle">0 akun terdaftar</p>
+            </div>
+          </div>
+          <button class="btn btn-soft btn-sm" type="button" id="refreshUsersBtn">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg> Muat Ulang
+          </button>
+        </div>
+        <div class="admin-table-wrap" id="userTableWrap">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th scope="col">USERNAME</th>
+                <th scope="col">NAMA</th>
+                <th scope="col">ROLE</th>
+                <th scope="col">STATUS</th>
+                <th scope="col">MASA AKTIF</th>
+                <th scope="col">KAPAL</th>
+                <th scope="col">GARANSI</th>
+                <th scope="col">AKSI</th>
+              </tr>
+            </thead>
+            <tbody id="userTableBody"></tbody>
+          </table>
+        </div>
+        <div class="admin-empty" id="userEmpty" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>
+          <strong>Belum ada akun USER</strong>
+          <span>Tambahkan user pertama melalui form di samping.</span>
+        </div>
+        <div class="admin-table-loading" id="userLoading" hidden><span class="admin-spinner"></span> Memuat daftar user...</div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <span>Muhammad Eldhi &copy; 2026 &middot; Dokumen resmi.</span>
+</footer>
+
+</div><!-- /#appShell -->
+
+<dialog class="confirm-dialog" id="resetDialog" aria-labelledby="resetDialogTitle">
+  <div class="confirm-icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"></use></svg></div>
+  <h2 id="resetDialogTitle">Reset seluruh jadwal?</h2>
+  <p>Hari, tanggal, semua pilihan nama kapal, dan foto kapal akan dikosongkan. Logo atas dan logo tengah yang diunggah akan dihapus.</p>
+  <div class="dialog-actions">
+    <button class="btn btn-outline btn-sm" type="button" id="cancelResetBtn">Batal</button>
+    <button class="btn btn-danger btn-sm" type="button" id="confirmResetBtn">Ya, Reset</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+  <span class="toast-icon" id="toastIcon" aria-hidden="true">✓</span>
+  <span class="toast-message" id="toastMessage"></span>
+</div>
+
+<dialog class="confirm-dialog" id="resetPasswordDialog" aria-labelledby="resetPasswordTitle">
+  <div class="confirm-icon is-info" aria-hidden="true"><svg class="icon"><use href="#i-key"></use></svg></div>
+  <h2 id="resetPasswordTitle">Reset password</h2>
+  <p>Atur kata sandi baru untuk <strong id="resetPasswordUser">-</strong>.</p>
+  <form id="resetPasswordForm" class="dialog-form" novalidate>
+    <div class="field">
+      <label for="resetPasswordInput">Password baru</label>
+      <div class="admin-pass-wrap">
+        <input id="resetPasswordInput" type="password" minlength="6" maxlength="128" autocomplete="new-password" placeholder="Minimal 6 karakter" required>
+        <button class="admin-pass-eye" type="button" id="toggleResetPassword" aria-label="Tampilkan kata sandi">
+          <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+        </button>
+      </div>
+    </div>
+    <p class="dialog-error" id="resetPasswordError" hidden></p>
+    <div class="dialog-actions">
+      <button class="btn btn-outline btn-sm" type="button" id="cancelResetPasswordBtn">Batal</button>
+      <button class="btn btn-primary btn-sm" type="submit" id="confirmResetPasswordBtn">
+        <span class="btn-spinner" aria-hidden="true"></span>
+        Simpan Password
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="confirm-dialog" id="profilePasswordDialog" aria-labelledby="profilePasswordTitle">
+  <div class="confirm-icon is-info" aria-hidden="true"><svg class="icon"><use href="#i-key"></use></svg></div>
+  <h2 id="profilePasswordTitle">Reset Kata Sandi</h2>
+  <p>Ubah kata sandi akun <strong id="profilePasswordUser">-</strong> yang sedang login.</p>
+  <form id="profilePasswordForm" class="dialog-form" novalidate>
+    <div class="field">
+      <label for="oldPasswordInput">Kata Sandi Lama</label>
+      <div class="admin-pass-wrap">
+        <input id="oldPasswordInput" type="password" maxlength="128" autocomplete="current-password" required>
+        <button class="admin-pass-eye" type="button" id="toggleOldPassword" aria-label="Tampilkan kata sandi">
+          <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+        </button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="newPasswordInput">Kata Sandi Baru</label>
+      <div class="admin-pass-wrap">
+        <input id="newPasswordInput" type="password" minlength="6" maxlength="128" autocomplete="new-password" required>
+        <button class="admin-pass-eye" type="button" id="toggleProfileNewPassword" aria-label="Tampilkan kata sandi">
+          <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+        </button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="confirmPasswordInput">Konfirmasi Kata Sandi Baru</label>
+      <div class="admin-pass-wrap">
+        <input id="confirmPasswordInput" type="password" minlength="6" maxlength="128" autocomplete="new-password" required>
+        <button class="admin-pass-eye" type="button" id="toggleProfileConfirmPassword" aria-label="Tampilkan kata sandi">
+          <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+        </button>
+      </div>
+    </div>
+    <p class="dialog-error" id="profilePasswordError" hidden></p>
+    <div class="dialog-actions">
+      <button class="btn btn-outline btn-sm" type="button" id="cancelProfilePasswordBtn">Batal</button>
+      <button class="btn btn-primary btn-sm" type="submit" id="confirmProfilePasswordBtn">
+        <span class="btn-spinner" aria-hidden="true"></span>
+        Simpan Perubahan
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="confirm-dialog" id="deleteUserDialog" aria-labelledby="deleteUserTitle">
+  <div class="confirm-icon" aria-hidden="true"><svg class="icon"><use href="#i-trash"></use></svg></div>
+  <h2 id="deleteUserTitle">Hapus akun?</h2>
+  <p>Akun <strong id="deleteUserName">-</strong> akan dihapus permanen beserta seluruh sesinya. Tindakan ini tidak dapat dibatalkan.</p>
+  <div class="dialog-actions">
+    <button class="btn btn-outline btn-sm" type="button" id="cancelDeleteUserBtn">Batal</button>
+    <button class="btn btn-danger btn-sm" type="button" id="confirmDeleteUserBtn">
+      <span class="btn-spinner" aria-hidden="true"></span>
+      Ya, Hapus
+    </button>
+  </div>
+</dialog>
+
+<dialog class="confirm-dialog" id="shipDialog" aria-labelledby="shipDialogTitle">
+  <div class="confirm-icon is-info" aria-hidden="true"><svg class="icon"><use href="#i-ship"></use></svg></div>
+  <h2 id="shipDialogTitle">Atur Nama Kapal</h2>
+  <p>Daftar kapal untuk <strong id="shipDialogUser">-</strong>.</p>
+  <div class="ship-editor ship-editor--dialog">
+    <div class="ship-rows" id="editShipRows"></div>
+    <button class="btn btn-soft btn-sm ship-add-btn" type="button" id="addEditShipBtn">
+      <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+      TAMBAH NAMA KAPAL
+    </button>
+  </div>
+  <p class="dialog-error" id="shipDialogError" hidden></p>
+  <div class="dialog-actions">
+    <button class="btn btn-outline btn-sm" type="button" id="cancelShipBtn">Batal</button>
+    <button class="btn btn-primary btn-sm" type="button" id="saveShipsBtn">
+      <span class="btn-spinner" aria-hidden="true"></span>
+      Simpan
+    </button>
+  </div>
+</dialog>
+
+<dialog class="confirm-dialog" id="routeDialog" aria-labelledby="routeDialogTitle">
+  <div class="confirm-icon is-info" aria-hidden="true"><svg class="icon"><use href="#i-edit"></use></svg></div>
+  <h2 id="routeDialogTitle">Tambah rute</h2>
+  <p id="routeDialogSubtitle" hidden></p>
+  <form id="routeForm" class="dialog-form" novalidate>
+    <div class="field">
+      <label for="routeTimeInput">Jam Keberangkatan</label>
+      <input id="routeTimeInput" type="time" step="60" lang="id" required>
+    </div>
+    <div class="field">
+      <label for="routeNameInput">Rute</label>
+      <input id="routeNameInput" type="text" maxlength="70" placeholder="Contoh: Batam - Karimun" autocomplete="off" required>
+    </div>
+    <p class="dialog-error" id="routeDialogError" hidden></p>
+    <div class="dialog-actions">
+      <button class="btn btn-outline btn-sm" type="button" id="cancelRouteBtn">BATAL</button>
+      <button class="btn btn-primary btn-sm" type="submit" id="saveRouteBtn">SIMPAN</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="confirm-dialog" id="deleteRouteDialog" aria-labelledby="deleteRouteTitle">
+  <div class="confirm-icon" aria-hidden="true"><svg class="icon"><use href="#i-trash"></use></svg></div>
+  <h2 id="deleteRouteTitle">Hapus rute?</h2>
+  <p>Rute <strong id="deleteRouteName">-</strong> pada jam <strong id="deleteRouteTime">-</strong> akan dihapus permanen dari tabel.</p>
+  <div class="dialog-actions">
+    <button class="btn btn-outline btn-sm" type="button" id="cancelDeleteRouteBtn">Batal</button>
+    <button class="btn btn-danger btn-sm" type="button" id="confirmDeleteRouteBtn">Ya, Hapus</button>
+  </div>
+</dialog>
+
+<div class="sys-toast" id="sysToast" role="status" aria-live="polite" aria-atomic="true">
+  <span class="sys-toast-icon" id="sysToastIcon" aria-hidden="true">✓</span>
+  <span class="sys-toast-message" id="sysToastMessage"></span>
+</div>
+
+<script src="javascript.js"></script>
+</body>
+</html>
