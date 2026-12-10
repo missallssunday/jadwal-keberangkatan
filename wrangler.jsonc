@@ -2,7 +2,7 @@
   // Konfigurasi Cloudflare Workers untuk Sistem Pembuatan Jadwal Kapal.
   // Dokumentasi: https://developers.cloudflare.com/workers/wrangler/configuration/
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "jadwal-kapal-dumai",
+  "name": "jadwal-keberangkatan",
   "main": "worker/index.js",
   "compatibility_date": "2026-08-04",
 
