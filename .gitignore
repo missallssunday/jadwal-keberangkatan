@@ -1,0 +1,23 @@
+# Data user & konfigurasi rahasia (JANGAN diunggah ke GitHub)
+backend/data/
+backend/.env
+.env
+.dev.vars
+
+# Hasil ekspor data (berisi hash password & gambar user)
+migration/
+
+# Dependensi
+node_modules/
+
+# Cloudflare / build
+.wrangler/
+dist/
+
+# Sistem operasi & editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Log
+*.log
