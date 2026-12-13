@@ -8,22 +8,44 @@ Website pembuatan jadwal keberangkatan kapal dengan dua jenis akun: **SUPERADMIN
 
 ```
 PROJECT/
-├── frontend/           # Seluruh file web yang disajikan ke browser
-│   ├── index.html      # Struktur halaman (login, jadwal kapal, dashboard admin)
-│   ├── style.css       # Seluruh tampilan, warna, layout, dan responsivitas
-│   ├── javascript.js   # Fungsi jadwal kapal + login, logout, dan manajemen akun
-│   ├── manifest.json   # Konfigurasi PWA
-│   ├── service-worker.js
-│   └── assets/         # Logo aplikasi, ikon PWA, dan gambar pendukung
-├── assets/
-│   └── images/         # Sumber logo dan foto-foto kapal
-└── backend/
-    ├── server.js       # Server HTTP, API autentikasi, dan file statis
-    ├── database.js     # Skema dan akses database SQLite
-    ├── security.js     # Hash password, token sesi, validasi
-    ├── config.js       # Konfigurasi (.env)
-    ├── package.json
-    └── data/           # Database dibuat otomatis di sini
+├── frontend/               # Seluruh file web yang disajikan ke browser
+│   ├── index.html          # Struktur halaman (login, jadwal kapal, dashboard admin)
+│   ├── manifest.json       # Konfigurasi PWA
+│   ├── service-worker.js   # Cache offline PWA (tetap di root agar scope-nya "/")
+│   ├── _headers            # Header keamanan untuk Cloudflare
+│   ├── css/
+│   │   └── style.css       # Seluruh tampilan, warna, layout, dan responsivitas
+│   ├── js/
+│   │   └── javascript.js   # Fungsi jadwal kapal + login, logout, dan manajemen akun
+│   └── assets/
+│       ├── icons/          # Ikon PWA dan favicon
+│       └── images/         # Logo aplikasi dan gambar pendukung
+├── backend/                # Mode lokal (Node.js + SQLite)
+│   ├── server.js           # Server HTTP, API autentikasi, dan file statis
+│   ├── database.js         # Skema dan akses database SQLite
+│   ├── security.js         # Hash password, token sesi, validasi
+│   ├── config.js           # Konfigurasi (.env)
+│   ├── package.json
+│   └── data/               # Database dibuat otomatis di sini (tidak diunggah)
+├── worker/                 # Mode online (Cloudflare Workers + D1)
+│   ├── index.js            # Entry point Worker (lihat wrangler.jsonc)
+│   ├── config.js
+│   ├── database.js
+│   └── security.js
+├── database/
+│   ├── schema.sql          # Skema tabel untuk SQLite/D1
+│   └── migration/          # Hasil ekspor data lokal (tidak diunggah)
+├── design/
+│   ├── images/             # Sumber foto kapal
+│   └── logo/               # Sumber logo
+├── docs/
+│   └── DEPLOY.md           # Panduan deploy GitHub + Cloudflare
+├── scripts/
+│   └── export-local-data.js # Ekspor database lokal menjadi SQL untuk D1
+├── wrangler.jsonc          # Konfigurasi Cloudflare Workers + D1
+├── package.json            # Perintah dev, deploy, dan migrasi database
+├── .dev.vars.example       # Contoh variabel rahasia untuk wrangler dev
+└── README.md
 ```
 
 ## Menjalankan
