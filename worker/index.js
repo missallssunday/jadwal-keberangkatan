@@ -36,6 +36,10 @@ const EXPIRED_MESSAGE =
 const DISABLED_MESSAGE = 'Akun Anda dinonaktifkan. Hubungi SUPERADMIN.';
 const COMPANY_NAME_KEY = 'company_name';
 const COMPANY_NAME_MAX = 120;
+const COMPANY_WHATSAPP_KEY = 'company_whatsapp';
+const COMPANY_WHATSAPP_MAX = 24;
+const COMPANY_INSTAGRAM_KEY = 'company_instagram';
+const COMPANY_INSTAGRAM_MAX = 40;
 const SHIP_NAME_MAX = 60;
 const SHIP_LIST_MAX = 100;
 const ROUTE_NAME_MAX = 70;
@@ -440,7 +444,11 @@ async function handleSession(request, db) {
 /* ---------- Pengaturan pribadi akun ---------- */
 
 async function publicSettings(db, userId) {
-  return { companyName: (await db.getUserSetting(userId, COMPANY_NAME_KEY)) || '' };
+  return {
+    companyName: (await db.getUserSetting(userId, COMPANY_NAME_KEY)) || '',
+    whatsapp: (await db.getUserSetting(userId, COMPANY_WHATSAPP_KEY)) || '',
+    instagram: (await db.getUserSetting(userId, COMPANY_INSTAGRAM_KEY)) || ''
+  };
 }
 
 async function handleGetSettings(db, user) {
@@ -457,15 +465,44 @@ async function handleUpdateSettings(request, db, user) {
     return json({ message: error.message }, error.status || 400);
   }
 
-  if (typeof body.companyName !== 'string') {
-    return json({ message: 'Nama perusahaan tidak valid.', field: 'companyName' }, 400);
+  const pending = [];
+  if (body.companyName !== undefined) {
+    if (typeof body.companyName !== 'string') {
+      return json({ message: 'Nama perusahaan tidak valid.', field: 'companyName' }, 400);
+    }
+    const companyName = body.companyName.replace(/\s+/g, ' ').trim();
+    if (companyName.length > COMPANY_NAME_MAX) {
+      return json({ message: `Nama perusahaan maksimal ${COMPANY_NAME_MAX} karakter.`, field: 'companyName' }, 400);
+    }
+    pending.push([COMPANY_NAME_KEY, companyName]);
   }
-  const companyName = body.companyName.replace(/\s+/g, ' ').trim();
-  if (companyName.length > COMPANY_NAME_MAX) {
-    return json({ message: `Nama perusahaan maksimal ${COMPANY_NAME_MAX} karakter.`, field: 'companyName' }, 400);
+  if (body.whatsapp !== undefined) {
+    if (typeof body.whatsapp !== 'string') {
+      return json({ message: 'Nomor WhatsApp tidak valid.', field: 'whatsapp' }, 400);
+    }
+    const whatsapp = body.whatsapp.replace(/\s+/g, ' ').trim();
+    if (whatsapp.length > COMPANY_WHATSAPP_MAX) {
+      return json({ message: `Nomor WhatsApp maksimal ${COMPANY_WHATSAPP_MAX} karakter.`, field: 'whatsapp' }, 400);
+    }
+    pending.push([COMPANY_WHATSAPP_KEY, whatsapp]);
+  }
+  if (body.instagram !== undefined) {
+    if (typeof body.instagram !== 'string') {
+      return json({ message: 'Username Instagram tidak valid.', field: 'instagram' }, 400);
+    }
+    const instagram = body.instagram.replace(/\s+/g, ' ').trim();
+    if (instagram.length > COMPANY_INSTAGRAM_MAX) {
+      return json({ message: `Username Instagram maksimal ${COMPANY_INSTAGRAM_MAX} karakter.`, field: 'instagram' }, 400);
+    }
+    pending.push([COMPANY_INSTAGRAM_KEY, instagram]);
+  }
+  if (!pending.length) {
+    return json({ message: 'Tidak ada data identitas yang diperbarui.' }, 400);
   }
 
-  await db.setUserSetting(user.id, COMPANY_NAME_KEY, companyName);
+  for (const [key, value] of pending) {
+    await db.setUserSetting(user.id, key, value);
+  }
   return json({ settings: await publicSettings(db, user.id), serverNow: Date.now() });
 }
 

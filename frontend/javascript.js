@@ -80,6 +80,8 @@
     photo: '',
     ships: [],
     companyName: '',
+    whatsapp: '',
+    instagram: '',
     day: '',
     date: '',
     dateAuto: true,
@@ -114,6 +116,8 @@
     removeMidLogoBtn: $('removeMidLogoBtn'),
     midLogoInput: $('midLogoInput'),
     companyNameInput: $('companyNameInput'),
+    companyWhatsappInput: $('companyWhatsappInput'),
+    companyInstagramInput: $('companyInstagramInput'),
     photoFrame: $('photoFrame'),
     photoPreview: $('photoPreview'),
     photoPlaceholder: $('photoPlaceholder'),
@@ -149,6 +153,12 @@
     docLogoFallback: $('docLogoFallback'),
     docCompanyName: $('docCompanyName'),
     docDate: $('docDate'),
+    docSocial: $('docSocial'),
+    docSocialWhatsapp: $('docSocialWhatsapp'),
+    docSocialWhatsappText: $('docSocialWhatsappText'),
+    docSocialInstagram: $('docSocialInstagram'),
+    docSocialInstagramText: $('docSocialInstagramText'),
+    docSocialDivider: $('docSocialDivider'),
     docWatermark: $('docWatermark'),
     docScheduleBody: $('docScheduleBody'),
     docPhotoWrap: $('docPhotoWrap'),
@@ -426,7 +436,7 @@
   }
 
   function updateRouteMeta() {
-    dom.groupCountBadge.textContent = `${GROUPS.length} KELOMPOK KEBERANGKATAN`;
+    dom.groupCountBadge.textContent = `${GROUPS.length} RUTE KEBERANGKATAN`;
     dom.selectionTotal.textContent = String(GROUPS.length);
     dom.builderProgress.setAttribute('aria-valuemax', String(GROUPS.length));
   }
@@ -527,8 +537,20 @@
   /* ---------- Nama perusahaan (pengaturan per akun) ---------- */
   function updateCompanyUI() {
     const companyName = String(state.companyName || '').trim();
+    const whatsapp = String(state.whatsapp || '').trim();
+    const instagram = String(state.instagram || '').trim();
+
     dom.docCompanyName.textContent = companyName;
     dom.docCompanyName.hidden = !companyName;
+
+    dom.docSocialWhatsappText.textContent = whatsapp;
+    dom.docSocialWhatsapp.hidden = !whatsapp;
+    dom.docSocialWhatsapp.title = whatsapp;
+    dom.docSocialInstagramText.textContent = instagram;
+    dom.docSocialInstagram.hidden = !instagram;
+    dom.docSocialInstagram.title = instagram;
+    dom.docSocialDivider.hidden = !(whatsapp && instagram);
+    dom.docSocial.hidden = !(whatsapp || instagram);
   }
 
   async function saveCompanyToServer() {
@@ -537,7 +559,11 @@
         method: 'PUT',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ companyName: state.companyName })
+        body: JSON.stringify({
+          companyName: state.companyName,
+          whatsapp: state.whatsapp,
+          instagram: state.instagram
+        })
       });
       if (response.status === 401) {
         let detail = {};
@@ -566,6 +592,14 @@
     scheduleCompanySave();
   }
 
+  function handleSocialInput() {
+    state.whatsapp = dom.companyWhatsappInput.value.slice(0, 24);
+    state.instagram = dom.companyInstagramInput.value.slice(0, 40);
+    updateCompanyUI();
+    saveSchedule();
+    scheduleCompanySave();
+  }
+
   async function loadCompanySettings() {
     const userId = currentUserId;
     if (!userId) return;
@@ -585,11 +619,22 @@
       }
       const data = await response.json();
       if (currentUserId !== userId) return;
-      const companyName = data && data.settings && typeof data.settings.companyName === 'string'
-        ? data.settings.companyName.slice(0, 120)
+      const settings = (data && data.settings) || {};
+      const companyName = typeof settings.companyName === 'string'
+        ? settings.companyName.slice(0, 120)
+        : '';
+      const whatsapp = typeof settings.whatsapp === 'string'
+        ? settings.whatsapp.slice(0, 24)
+        : '';
+      const instagram = typeof settings.instagram === 'string'
+        ? settings.instagram.slice(0, 40)
         : '';
       state.companyName = companyName;
+      state.whatsapp = whatsapp;
+      state.instagram = instagram;
       dom.companyNameInput.value = companyName;
+      dom.companyWhatsappInput.value = whatsapp;
+      dom.companyInstagramInput.value = instagram;
       updateCompanyUI();
       saveSchedule();
     } catch (error) {
@@ -667,6 +712,8 @@
         date: state.date,
         dateAuto: state.dateAuto,
         companyName: String(state.companyName || '').slice(0, 120),
+        whatsapp: String(state.whatsapp || '').slice(0, 24),
+        instagram: String(state.instagram || '').slice(0, 40),
         assignments: state.assignments
       };
       localStorage.setItem(storageKeys.schedule, JSON.stringify(payload));
@@ -779,6 +826,12 @@
           if (!state.day && state.date) state.day = getWeekday(state.date);
           if (typeof saved.companyName === 'string') {
             state.companyName = saved.companyName.slice(0, 120);
+          }
+          if (typeof saved.whatsapp === 'string') {
+            state.whatsapp = saved.whatsapp.slice(0, 24);
+          }
+          if (typeof saved.instagram === 'string') {
+            state.instagram = saved.instagram.slice(0, 40);
           }
           if (Array.isArray(saved.assignments)) {
             if (saved.assignments.length === GROUPS.length) {
@@ -1210,18 +1263,26 @@
   }
 
   function fitDocumentCells() {
-    const routeCells = dom.docScheduleBody.querySelectorAll('.doc-route');
-    routeCells.forEach((cell) => {
-      const style = window.getComputedStyle(cell);
-      const available = cell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      fitSingleLineText(cell, available, 6.5);
+    const routeBadges = dom.docScheduleBody.querySelectorAll('.doc-route-text');
+    routeBadges.forEach((badge) => {
+      const cell = badge.parentElement;
+      const cellStyle = window.getComputedStyle(cell);
+      const badgeStyle = window.getComputedStyle(badge);
+      const available = cell.clientWidth
+        - parseFloat(cellStyle.paddingLeft) - parseFloat(cellStyle.paddingRight)
+        - parseFloat(badgeStyle.paddingLeft) - parseFloat(badgeStyle.paddingRight)
+        - parseFloat(badgeStyle.borderLeftWidth) - parseFloat(badgeStyle.borderRightWidth);
+      fitSingleLineText(badge, available, 6.5);
     });
 
     const nameItems = dom.docScheduleBody.querySelectorAll('.doc-name-item');
     nameItems.forEach((item) => {
       const list = item.parentElement;
-      const available = list ? list.clientWidth : 0;
-      fitSingleLineText(item, available, 7.5);
+      const itemStyle = window.getComputedStyle(item);
+      const available = (list ? list.clientWidth : 0)
+        - parseFloat(itemStyle.paddingLeft) - parseFloat(itemStyle.paddingRight)
+        - parseFloat(itemStyle.borderLeftWidth) - parseFloat(itemStyle.borderRightWidth);
+      fitSingleLineText(item, available, 6.8);
     });
   }
 
@@ -1250,6 +1311,8 @@
     dom.daySelect.value = state.day;
     dom.dateInput.value = state.date;
     dom.companyNameInput.value = state.companyName || '';
+    dom.companyWhatsappInput.value = state.whatsapp || '';
+    dom.companyInstagramInput.value = state.instagram || '';
     updateDateUI();
     updateCompanyUI();
     updateSelectionUI();
@@ -1266,16 +1329,22 @@
       const timeCell = document.createElement('div');
       timeCell.className = 'doc-cell doc-time';
       timeCell.setAttribute('role', 'cell');
+      const timeBadge = document.createElement('span');
+      timeBadge.className = 'doc-time-badge';
       const timeValue = document.createElement('strong');
       timeValue.textContent = entry.time;
       const wib = document.createElement('small');
       wib.textContent = 'WIB';
-      timeCell.append(timeValue, wib);
+      timeBadge.append(timeValue, wib);
+      timeCell.appendChild(timeBadge);
 
       const routeCell = document.createElement('div');
       routeCell.className = 'doc-cell doc-route';
       routeCell.setAttribute('role', 'cell');
-      routeCell.textContent = entry.route;
+      const routeText = document.createElement('span');
+      routeText.className = 'doc-route-text';
+      routeText.textContent = entry.route;
+      routeCell.appendChild(routeText);
 
       const nameCell = document.createElement('div');
       nameCell.className = 'doc-cell doc-name';
@@ -1296,6 +1365,7 @@
     });
 
     dom.docScheduleBody.replaceChildren(fragment);
+    updateCompanyUI();
     updateDateUI();
     fitDocumentCells();
   }
@@ -1769,10 +1839,14 @@
 
   function resetAll() {
     const companyName = state.companyName;
+    const whatsapp = state.whatsapp;
+    const instagram = state.instagram;
     const ships = state.ships;
     state = initialState();
     state.dateAuto = false;
     state.companyName = companyName;
+    state.whatsapp = whatsapp;
+    state.instagram = instagram;
     state.ships = ships;
     dom.logoInput.value = '';
     dom.midLogoInput.value = '';
@@ -1863,6 +1937,8 @@
     });
     dom.confirmDeleteRouteBtn.addEventListener('click', handleDeleteRoute);
     dom.companyNameInput.addEventListener('input', handleCompanyInput);
+    dom.companyWhatsappInput.addEventListener('input', handleSocialInput);
+    dom.companyInstagramInput.addEventListener('input', handleSocialInput);
     dom.daySelect.addEventListener('change', handleDayChange);
     dom.dateInput.addEventListener('input', handleDateChange);
     dom.dateInput.addEventListener('change', handleDateChange);
@@ -1963,9 +2039,9 @@
   /* Pembuatan PDF tanpa dependensi eksternal */
   const measureContext = document.createElement('canvas').getContext('2d');
 
-  function measurePdfText(value, size, bold) {
+  function measurePdfText(value, size, bold, italic = false) {
     if (!measureContext) return value.length * size * 0.53;
-    measureContext.font = `${bold ? 'bold ' : ''}${size}px Helvetica, Arial, sans-serif`;
+    measureContext.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px ${italic ? '"Times New Roman", Times, serif' : 'Helvetica, Arial, sans-serif'}`;
     return measureContext.measureText(value).width;
   }
 
@@ -2306,23 +2382,38 @@
       logoHeight = logo.height * scale;
     }
 
-    const logoTop = 36;
+    const logoTop = 30;
     const logoBottom = logo ? logoTop + logoHeight : logoTop;
-    const companyBaseline = logoBottom + (logo ? 17 : 22);
-    const ruleTop = companyBaseline + 10;
-    const titleBaseline = ruleTop + 27;
-    const dateBaseline = titleBaseline + 17;
-    const tableTop = dateBaseline + 20;
+    const companyBaseline = logoBottom + (logo ? 15 : 20);
+    const ruleTop = companyBaseline + 8;
+    const titleBaseline = ruleTop + 24;
+    const dateBaseline = titleBaseline + 15;
+    const tableTop = dateBaseline + 17;
     const headerHeight = 32;
     const rowHeight = 34;
     const tableBottom = tableTop + headerHeight + rows.length * rowHeight;
-    const photoWidth = photo && photo.width ? contentWidth * 0.86 : 0;
-    const photoHeight = photo && photo.width ? photoWidth * (photo.height / photo.width) : 0;
-    const photoTop = tableBottom + Math.max(11, Math.round(contentWidth * 0.02));
-    const bottomGap = photo
-      ? Math.max(9, Math.round(contentWidth * 0.015))
-      : Math.max(20, Math.round(contentWidth * 0.046));
-    const pageHeight = (photo ? photoTop + photoHeight : tableBottom) + bottomGap;
+
+    let photoWidth = 0;
+    let photoHeight = 0;
+    if (photo && photo.width && photo.height) {
+      const maxPhotoWidth = contentWidth * 0.86;
+      const maxPhotoHeight = contentWidth * 0.48;
+      const scale = Math.min(maxPhotoWidth / photo.width, maxPhotoHeight / photo.height);
+      photoWidth = photo.width * scale;
+      photoHeight = photo.height * scale;
+    }
+    const photoTop = tableBottom + Math.max(8, Math.round(contentWidth * 0.012));
+
+    /* Penutup dokumen: TERIMA KASIH dan sosial media. */
+    const hasSocial = Boolean(String(state.whatsapp || '').trim() || String(state.instagram || '').trim());
+    const contentBottom = photoWidth ? photoTop + photoHeight : tableBottom;
+    const closingGap = Math.max(10, Math.round(contentWidth * 0.014));
+    const thanksSize = 11;
+    const thanksBaseline = contentBottom + closingGap + thanksSize;
+    const socialHeight = 18;
+    const socialTop = thanksBaseline + 9;
+    const closingBottom = hasSocial ? socialTop + socialHeight : thanksBaseline;
+    const pageHeight = closingBottom + Math.max(10, Math.round(contentWidth * 0.01));
 
     return {
       margin,
@@ -2351,6 +2442,11 @@
       photoWidth,
       photoHeight,
       photoTop,
+      thanksSize,
+      thanksBaseline,
+      socialTop,
+      socialHeight,
+      hasSocial,
       rowCount: rows.length
     };
   }
@@ -2384,7 +2480,12 @@
       rowHeight,
       photoWidth,
       photoHeight,
-      photoTop
+      photoTop,
+      thanksSize,
+      thanksBaseline,
+      socialTop,
+      socialHeight,
+      hasSocial
     } = layout;
     const rows = getDocumentRows();
     const commands = [];
@@ -2416,15 +2517,17 @@
       const {
         size = 10,
         bold = false,
+        italic = false,
         color = colors.ink,
         align = 'left'
       } = options;
       const text = String(value);
-      const width = measurePdfText(text, size, bold);
+      const width = measurePdfText(text, size, bold, italic);
       let drawX = x;
       if (align === 'center') drawX -= width / 2;
       if (align === 'right') drawX -= width;
-      add(`BT\n/${bold ? 'F2' : 'F1'} ${pdfNumber(size)} Tf\n${colorCommand(color)} rg\n1 0 0 1 ${pdfNumber(drawX)} ${pdfNumber(pageHeight - baselineTop)} Tm\n(${escapePdfText(text)}) Tj\nET`);
+      const fontName = italic ? 'F3' : (bold ? 'F2' : 'F1');
+      add(`BT\n/${fontName} ${pdfNumber(size)} Tf\n${colorCommand(color)} rg\n1 0 0 1 ${pdfNumber(drawX)} ${pdfNumber(pageHeight - baselineTop)} Tm\n(${escapePdfText(text)}) Tj\nET`);
     };
     const addLine = (x1, top1, x2, top2, color, width = 0.6) => {
       add(`${colorCommand(color)} RG\n${pdfNumber(width)} w\n${pdfNumber(x1)} ${pdfNumber(pageHeight - top1)} m\n${pdfNumber(x2)} ${pdfNumber(pageHeight - top2)} l\nS`);
@@ -2432,90 +2535,56 @@
     const addRect = (x, top, width, height, color) => {
       add(`${colorCommand(color)} rg\n${pdfNumber(x)} ${pdfNumber(pageHeight - top - height)} ${pdfNumber(width)} ${pdfNumber(height)} re\nf`);
     };
-    const mixColor = (from, to, amount) => from.map((value, index) => value + (to[index] - value) * amount);
-    const addGradientRect = (x, top, width, height, from, to, steps = 40) => {
-      const stepWidth = width / steps;
-      for (let index = 0; index < steps; index += 1) {
-        const color = mixColor(from, to, steps === 1 ? 0 : index / (steps - 1));
-        addRect(x + stepWidth * index, top, stepWidth + 0.12, height, color);
-      }
-    };
-    const addCircle = (cx, topY, radius, color, alphaState, options = {}) => {
-      const { fill = true, lineWidth = 0.8 } = options;
-      const x = cx;
-      const y = pageHeight - topY;
-      const c = 0.5522847498 * radius;
-      const path = [
-        `${pdfNumber(x + radius)} ${pdfNumber(y)} m`,
-        `${pdfNumber(x + radius)} ${pdfNumber(y + c)} ${pdfNumber(x + c)} ${pdfNumber(y + radius)} ${pdfNumber(x)} ${pdfNumber(y + radius)} c`,
-        `${pdfNumber(x - c)} ${pdfNumber(y + radius)} ${pdfNumber(x - radius)} ${pdfNumber(y + c)} ${pdfNumber(x - radius)} ${pdfNumber(y)} c`,
-        `${pdfNumber(x - radius)} ${pdfNumber(y - c)} ${pdfNumber(x - c)} ${pdfNumber(y - radius)} ${pdfNumber(x)} ${pdfNumber(y - radius)} c`,
-        `${pdfNumber(x + c)} ${pdfNumber(y - radius)} ${pdfNumber(x + radius)} ${pdfNumber(y - c)} ${pdfNumber(x + radius)} ${pdfNumber(y)} c`
+    const roundRectPath = (x, top, width, height, radius) => {
+      const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+      const yTop = pageHeight - top;
+      const yBottom = yTop - height;
+      const xLeft = x;
+      const xRight = x + width;
+      const k = 0.5522847498 * r;
+      return [
+        `${pdfNumber(xLeft + r)} ${pdfNumber(yBottom)} m`,
+        `${pdfNumber(xRight - r)} ${pdfNumber(yBottom)} l`,
+        `${pdfNumber(xRight - r + k)} ${pdfNumber(yBottom)} ${pdfNumber(xRight)} ${pdfNumber(yBottom + r - k)} ${pdfNumber(xRight)} ${pdfNumber(yBottom + r)} c`,
+        `${pdfNumber(xRight)} ${pdfNumber(yTop - r)} l`,
+        `${pdfNumber(xRight)} ${pdfNumber(yTop - r + k)} ${pdfNumber(xRight - r + k)} ${pdfNumber(yTop)} ${pdfNumber(xRight - r)} ${pdfNumber(yTop)} c`,
+        `${pdfNumber(xLeft + r)} ${pdfNumber(yTop)} l`,
+        `${pdfNumber(xLeft + r - k)} ${pdfNumber(yTop)} ${pdfNumber(xLeft)} ${pdfNumber(yTop - r + k)} ${pdfNumber(xLeft)} ${pdfNumber(yTop - r)} c`,
+        `${pdfNumber(xLeft)} ${pdfNumber(yBottom + r)} l`,
+        `${pdfNumber(xLeft)} ${pdfNumber(yBottom + r - k)} ${pdfNumber(xLeft + r - k)} ${pdfNumber(yBottom)} ${pdfNumber(xLeft + r)} ${pdfNumber(yBottom)} c`,
+        'h'
       ].join('\n');
-      add(`q\n/${alphaState} gs\n${colorCommand(color)} ${fill ? 'rg' : 'RG'}\n${fill ? '' : `${pdfNumber(lineWidth)} w\n`}${path}\n${fill ? 'f' : 'S'}\nQ`);
     };
-    const addGlow = (cx, topY, radius, color, layers = 22) => {
-      for (let index = 0; index < layers; index += 1) {
-        const layerRadius = radius * (1 - index / layers);
-        addCircle(cx, topY, layerRadius, color, 'GSa');
+    const addRoundRect = (x, top, width, height, radius, color, options = {}) => {
+      const { alphaState = '', fill = true, lineWidth = 0.6 } = options;
+      const path = roundRectPath(x, top, width, height, radius);
+      add(`q\n${alphaState ? `/${alphaState} gs\n` : ''}${colorCommand(color)} ${fill ? 'rg' : 'RG'}\n${fill ? '' : `${pdfNumber(lineWidth)} w\n`}${path}\n${fill ? 'f' : 'S'}\nQ`);
+    };
+    const addGradientRoundRect = (x, top, width, height, radius, stops, steps = 24) => {
+      const path = roundRectPath(x, top, width, height, radius);
+      add(`q\n${path}\nW n`);
+      const stepHeight = height / steps;
+      for (let index = 0; index < steps; index += 1) {
+        const t = steps === 1 ? 0 : index / (steps - 1);
+        let start = stops[0];
+        let end = stops[stops.length - 1];
+        for (let stopIndex = 0; stopIndex < stops.length - 1; stopIndex += 1) {
+          if (t >= stops[stopIndex][0] && t <= stops[stopIndex + 1][0]) {
+            start = stops[stopIndex];
+            end = stops[stopIndex + 1];
+            break;
+          }
+        }
+        const span = Math.max(1e-6, end[0] - start[0]);
+        const local = Math.min(1, Math.max(0, (t - start[0]) / span));
+        const color = start[1].map((value, channel) => value + (end[1][channel] - value) * local);
+        addRect(x, top + stepHeight * index, width, stepHeight + 0.12, color);
       }
-    };
-    const addBezier = (x1, top1, x2, top2, x3, top3, x4, top4, color, width, alphaState = 'GSb') => {
-      add([
-        'q',
-        `/${alphaState} gs`,
-        `${colorCommand(color)} RG`,
-        `${pdfNumber(width)} w`,
-        `${pdfNumber(x1)} ${pdfNumber(pageHeight - top1)} m`,
-        `${pdfNumber(x2)} ${pdfNumber(pageHeight - top2)} ${pdfNumber(x3)} ${pdfNumber(pageHeight - top3)} ${pdfNumber(x4)} ${pdfNumber(pageHeight - top4)} c`,
-        'S',
-        'Q'
-      ].join('\n'));
+      add('Q');
     };
 
-    /* Latar kertas: sapuan biru lembut, lengkungan, dan titik dekoratif */
+    /* Latar kertas polos dengan warna dasar yang sama seperti desain awal. */
     addRect(0, 0, pageWidth, pageHeight, colors.background);
-    addGlow(pageWidth, -pageWidth * 0.04, pageWidth * 0.66, colors.blue, 28);
-    addGlow(0, pageHeight + pageWidth * 0.04, pageWidth * 0.58, colors.blue, 22);
-    addGlow(pageWidth * 0.07, -pageWidth * 0.02, pageWidth * 0.34, colors.blue, 18);
-    addGlow(pageWidth * 0.96, pageHeight + pageWidth * 0.02, pageWidth * 0.28, colors.blue, 15);
-
-    const blueArcRadius = pageWidth * 0.29;
-    addCircle(pageWidth * 0.97, -pageWidth * 0.09, blueArcRadius, colors.blue, 'GSb', { fill: false, lineWidth: 0.85 });
-    addCircle(pageWidth * 0.97, -pageWidth * 0.09, blueArcRadius + 26, colors.blue, 'GSc', { fill: false, lineWidth: 10 });
-    addCircle(pageWidth * 0.97, -pageWidth * 0.09, blueArcRadius + 61, colors.blue, 'GSb', { fill: false, lineWidth: 0.35 });
-
-    const bottomArcRadius = pageWidth * 0.26;
-    addCircle(pageWidth * 0.03, pageHeight + pageWidth * 0.07, bottomArcRadius, colors.blue, 'GSb', { fill: false, lineWidth: 0.8 });
-    addCircle(pageWidth * 0.03, pageHeight + pageWidth * 0.07, bottomArcRadius + 23, colors.blue, 'GSc', { fill: false, lineWidth: 8 });
-    addCircle(pageWidth * 0.03, pageHeight + pageWidth * 0.07, bottomArcRadius + 54, colors.blue, 'GSb', { fill: false, lineWidth: 0.3 });
-
-    const dotGap = 13;
-    for (let column = 0; column < 6; column += 1) {
-      for (let row = 0; row < 5; row += 1) {
-        addCircle(margin * 0.72 + column * dotGap, margin * 0.62 + row * dotGap, 0.7, colors.blue, 'GSc');
-      }
-    }
-    for (let column = 0; column < 6; column += 1) {
-      for (let row = 0; row < 5; row += 1) {
-        addCircle(pageWidth - margin * 0.72 - column * dotGap, pageHeight - margin * 0.62 - row * dotGap, 0.7, colors.blue, 'GSc');
-      }
-    }
-
-    addBezier(
-      margin * 0.55, pageHeight - 30,
-      pageWidth * 0.3, pageHeight - 44,
-      pageWidth * 0.7, pageHeight - 10,
-      pageWidth - margin * 0.55, pageHeight - 27,
-      colors.blue, 0.7, 'GSb'
-    );
-    addBezier(
-      margin * 0.9, pageHeight - 20,
-      pageWidth * 0.34, pageHeight - 33,
-      pageWidth * 0.68, pageHeight - 1,
-      pageWidth - margin * 0.9, pageHeight - 17,
-      colors.blue, 0.55, 'GSb'
-    );
 
     /* Logo, identitas perusahaan, garis pemisah, judul, dan tanggal */
     if (logo && logoWidth && logoHeight) {
@@ -2534,7 +2603,7 @@
       });
     }
 
-    addRect(margin, ruleTop, contentWidth, 1.4, colors.black);
+    addRect(margin, ruleTop, contentWidth, 1.9, colors.black);
 
     addText('JADWAL KEBERANGKATAN BATAM', pageWidth / 2, titleBaseline, {
       size: 21.5,
@@ -2544,8 +2613,19 @@
     });
 
     const dateLabel = getDocumentDateLabel() || 'HARI DAN TANGGAL BELUM DIATUR';
+    const dateSize = 10;
+    const dateTextWidth = measurePdfText(dateLabel, dateSize, true);
+    const datePadX = 8;
+    const datePadY = 3.6;
+    const dateBadgeWidth = dateTextWidth + datePadX * 2;
+    const dateBadgeHeight = dateSize + datePadY * 2;
+    const dateBadgeX = (pageWidth - dateBadgeWidth) / 2;
+    const dateBadgeTop = dateBaseline - dateSize * 0.8 - datePadY;
+    addRoundRect(dateBadgeX + 0.8, dateBadgeTop + 0.9, dateBadgeWidth, dateBadgeHeight, dateBadgeHeight / 2, [0.55, 0.66, 0.78], { alphaState: 'GSb' });
+    addRoundRect(dateBadgeX, dateBadgeTop, dateBadgeWidth, dateBadgeHeight, dateBadgeHeight / 2, [0.985, 0.995, 1]);
+    addRoundRect(dateBadgeX, dateBadgeTop, dateBadgeWidth, dateBadgeHeight, dateBadgeHeight / 2, [0.74, 0.82, 0.89], { fill: false, lineWidth: 0.5 });
     addText(dateLabel, pageWidth / 2, dateBaseline, {
-      size: 10,
+      size: dateSize,
       bold: true,
       color: colors.navy,
       align: 'center'
@@ -2555,8 +2635,13 @@
     const xTime = margin;
     const xRoute = xTime + columnTimeWidth;
     const xName = xRoute + columnRouteWidth;
+    const tableHeight = headerHeight + rows.length * rowHeight;
+
+    /* Elevasi tabel: bayangan lembut di bawah bidang tabel. */
+    addRoundRect(margin + 2.5, tableTop + 3.5, contentWidth, tableHeight, 5, [0.55, 0.65, 0.76], { alphaState: 'GSb' });
 
     addRect(margin, tableTop, contentWidth, headerHeight, colors.headerBg);
+    addRect(margin, tableTop, contentWidth, 0.8, [0.1, 0.26, 0.39]);
     addRect(margin, tableTop + headerHeight - 2, contentWidth, 2, colors.red);
     const headerBaseline = tableTop + headerHeight / 2 + 3.2;
     addText('JAM', (xTime + xRoute) / 2, headerBaseline, {
@@ -2610,51 +2695,211 @@
 
     rowTop = tableTop + headerHeight;
     rows.forEach((entry) => {
-      const timeBaseline = rowTop + rowHeight / 2 + 3.3;
+      const rowCenter = rowTop + rowHeight / 2;
+
+      /* Jam dan WIB dalam satu badge merah. */
+      const timeBaseline = rowCenter + 3.3;
       const timeCenter = (xTime + xRoute) / 2;
       const timeValueWidth = measurePdfText(entry.time, timeFontSize, true);
       const timeUnitWidth = measurePdfText(' WIB', timeUnitSize, false);
-      const timeStart = timeCenter - (timeValueWidth + timeUnitWidth) / 2;
-      addText(entry.time, timeStart, timeBaseline, {
+      const timePadX = 4.6;
+      const timeBadgeHeight = timeFontSize + 5.4;
+      const timeBadgeWidth = timeValueWidth + timeUnitWidth + timePadX * 2;
+      const timeBadgeX = timeCenter - timeBadgeWidth / 2;
+      const timeBadgeTop = rowCenter - timeBadgeHeight / 2;
+      addRoundRect(timeBadgeX, timeBadgeTop, timeBadgeWidth, timeBadgeHeight, timeBadgeHeight / 2, [0.843, 0.098, 0.126]);
+      addRoundRect(timeBadgeX, timeBadgeTop, timeBadgeWidth, timeBadgeHeight, timeBadgeHeight / 2, [0.52, 0.03, 0.05], { fill: false, lineWidth: 0.45 });
+      addText(entry.time, timeBadgeX + timePadX, timeBaseline, {
         size: timeFontSize,
         bold: true,
-        color: colors.timeText
+        color: colors.white
       });
-      addText(' WIB', timeStart + timeValueWidth, timeBaseline, {
+      addText(' WIB', timeBadgeX + timePadX + timeValueWidth, timeBaseline, {
         size: timeUnitSize,
         bold: true,
-        color: colors.muted
+        color: [1, 1, 1]
       });
 
-      const routeSize = fitPdfFontSize(entry.route, routeFontSize, true, columnRouteWidth - 26);
-      addText(entry.route, (xRoute + xName) / 2, rowTop + rowHeight / 2 + 3.2, {
+      /* Rute: teks hitam dengan badge yang menyesuaikan panjang teks. */
+      const routeSize = fitPdfFontSize(entry.route, routeFontSize, true, columnRouteWidth - 24);
+      const routeTextWidth = measurePdfText(entry.route, routeSize, true);
+      const routePadX = 6;
+      const routeBadgeWidth = routeTextWidth + routePadX * 2;
+      const routeBadgeHeight = routeSize + 6;
+      const routeBadgeX = (xRoute + xName) / 2 - routeBadgeWidth / 2;
+      const routeBadgeTop = rowCenter - routeBadgeHeight / 2;
+      addRoundRect(routeBadgeX, routeBadgeTop, routeBadgeWidth, routeBadgeHeight, routeBadgeHeight / 2, [0.985, 0.993, 1]);
+      addRoundRect(routeBadgeX, routeBadgeTop, routeBadgeWidth, routeBadgeHeight, routeBadgeHeight / 2, [0.78, 0.84, 0.89], { fill: false, lineWidth: 0.45 });
+      addText(entry.route, (xRoute + xName) / 2, rowCenter + 3.2, {
         size: routeSize,
         bold: true,
-        color: colors.routeText,
+        color: colors.timeText,
         align: 'center'
       });
 
+      /* Nama kapal: badge biru mengikuti panjang nama. */
       const hasName = Boolean(entry.ship);
       const name = hasName ? entry.ship : '—';
-      const nameSize = fitPdfFontSize(name, nameFontSize, hasName, columnNameWidth - 26);
-      addText(name, xName + columnNameWidth / 2, rowTop + rowHeight / 2 + 3.2, {
+      const nameSize = fitPdfFontSize(name, nameFontSize, hasName, columnNameWidth - 24);
+      const nameTextWidth = measurePdfText(name, nameSize, hasName);
+      const namePadX = 6;
+      const nameBadgeWidth = nameTextWidth + namePadX * 2;
+      const nameBadgeHeight = nameSize + 6;
+      const nameBadgeX = xName + columnNameWidth / 2 - nameBadgeWidth / 2;
+      const nameBadgeTop = rowCenter - nameBadgeHeight / 2;
+      addRoundRect(nameBadgeX, nameBadgeTop, nameBadgeWidth, nameBadgeHeight, nameBadgeHeight / 2, hasName ? [0.04, 0.22, 0.34] : [0.97, 0.98, 0.99]);
+      if (hasName) {
+        addRoundRect(nameBadgeX, nameBadgeTop, nameBadgeWidth, nameBadgeHeight, nameBadgeHeight / 2, [0.01, 0.1, 0.16], { fill: false, lineWidth: 0.45 });
+      }
+      addText(name, xName + columnNameWidth / 2, rowCenter + 3.2, {
         size: nameSize,
         bold: hasName,
-        color: hasName ? colors.ink : colors.emptyName,
+        color: hasName ? colors.white : colors.emptyName,
         align: 'center'
       });
 
       rowTop += rowHeight;
     });
 
-    addLine(margin, rowTop, margin + contentWidth, rowTop, colors.line, 0.8);
-    addLine(margin, tableTop, margin, rowTop, colors.line, 0.8);
-    addLine(margin + contentWidth, tableTop, margin + contentWidth, rowTop, colors.line, 0.8);
+    addRoundRect(margin, tableTop, contentWidth, tableHeight, 5, colors.line, { fill: false, lineWidth: 0.8 });
 
     /* Foto kapal di bawah tabel: utuh, terpusat, dan menyisakan margin dalam */
     if (photo && photoWidth && photoHeight) {
       const photoX = (pageWidth - photoWidth) / 2;
       add(`q\n${pdfNumber(photoWidth)} 0 0 ${pdfNumber(photoHeight)} ${pdfNumber(photoX)} ${pdfNumber(pageHeight - photoTop - photoHeight)} cm\n/ImPhoto Do\nQ`);
+    }
+
+    /* Penutup: TERIMA KASIH dengan flourish yang saling bercermin. */
+    const addCircle = (cx, topY, radius, color, options = {}) => {
+      const { fill = true, lineWidth = 0.5 } = options;
+      const y = pageHeight - topY;
+      const c = 0.5522847498 * radius;
+      const path = [
+        `${pdfNumber(cx + radius)} ${pdfNumber(y)} m`,
+        `${pdfNumber(cx + radius)} ${pdfNumber(y + c)} ${pdfNumber(cx + c)} ${pdfNumber(y + radius)} ${pdfNumber(cx)} ${pdfNumber(y + radius)} c`,
+        `${pdfNumber(cx - c)} ${pdfNumber(y + radius)} ${pdfNumber(cx - radius)} ${pdfNumber(y + c)} ${pdfNumber(cx - radius)} ${pdfNumber(y)} c`,
+        `${pdfNumber(cx - radius)} ${pdfNumber(y - c)} ${pdfNumber(cx - c)} ${pdfNumber(y - radius)} ${pdfNumber(cx)} ${pdfNumber(y - radius)} c`,
+        `${pdfNumber(cx + c)} ${pdfNumber(y - radius)} ${pdfNumber(cx + radius)} ${pdfNumber(y - c)} ${pdfNumber(cx + radius)} ${pdfNumber(y)} c`,
+        'h'
+      ].join('\n');
+      add(`q\n${colorCommand(color)} ${fill ? 'rg' : 'RG'}\n${fill ? '' : `${pdfNumber(lineWidth)} w\n`}${path}\n${fill ? 'f' : 'S'}\nQ`);
+    };
+    const addSpacedText = (value, centerX, baselineTop, options = {}) => {
+      const { size = 9, bold = true, italic = false, color = colors.navy, spacing = 1 } = options;
+      const chars = Array.from(String(value));
+      const widths = chars.map((char) => measurePdfText(char, size, bold, italic));
+      const total = widths.reduce((sum, item) => sum + item, 0) + spacing * Math.max(0, chars.length - 1);
+      let textX = centerX - total / 2;
+      chars.forEach((char, index) => {
+        if (char !== ' ') addText(char, textX, baselineTop, { size, bold, italic, color });
+        textX += widths[index] + spacing;
+      });
+      return total;
+    };
+    const addFlourish = (originX, centerY, direction, scale = 1) => {
+      const px = (x) => originX + direction * x * scale;
+      const py = (y) => centerY + y * scale;
+      const point = (x, y) => `${pdfNumber(px(x))} ${pdfNumber(pageHeight - py(y))}`;
+      add([
+        'q',
+        `${colorCommand(colors.navy)} RG`,
+        `${pdfNumber(1.35 * scale)} w`,
+        '1 J',
+        '1 j',
+        `${point(2, 2)} m`,
+        `${point(5, -7)} ${point(12, -6)} ${point(12, 0)} c`,
+        `${point(12, 4)} ${point(8, 5)} ${point(6.5, 2)} c`,
+        'S',
+        'Q'
+      ].join('\n'));
+      addLine(px(15), centerY, px(70), centerY, colors.navy, 1.35 * scale);
+      addCircle(px(79), centerY, 2.4 * scale, colors.red);
+      addLine(px(87), centerY, px(104), centerY, colors.navy, 1.35 * scale);
+    };
+
+    const thanksWidth = addSpacedText('TERIMA KASIH', pageWidth / 2, thanksBaseline, {
+      size: thanksSize,
+      bold: true,
+      italic: true,
+      color: colors.navy,
+      spacing: 0.9
+    });
+    const flourishScale = 0.9;
+    const flourishGap = 10;
+    const flourishCenterY = thanksBaseline - thanksSize * 0.3;
+    addFlourish(pageWidth / 2 - thanksWidth / 2 - flourishGap - 104 * flourishScale, flourishCenterY, 1, flourishScale);
+    addFlourish(pageWidth / 2 + thanksWidth / 2 + flourishGap + 104 * flourishScale, flourishCenterY, -1, flourishScale);
+
+    const whatsapp = String(state.whatsapp || '').trim();
+    const instagram = String(state.instagram || '').trim();
+    if (hasSocial) {
+      const socialFontSize = 8;
+      const socialPadX = 6;
+      const socialIconSize = 7.5;
+      const socialIconGap = 3;
+      const socialGap = 7;
+      const dividerWidth = 0.5;
+      const badgeHeight = socialHeight;
+      const whatsappTextWidth = whatsapp ? measurePdfText(whatsapp, socialFontSize, true) : 0;
+      const instagramTextWidth = instagram ? measurePdfText(instagram, socialFontSize, true) : 0;
+      const whatsappWidth = whatsapp ? whatsappTextWidth + socialIconSize + socialIconGap : 0;
+      const instagramWidth = instagram ? instagramTextWidth + socialIconSize + socialIconGap : 0;
+      const itemsWidth = whatsappWidth + instagramWidth
+        + (whatsapp && instagram ? socialGap * 2 + dividerWidth : 0);
+      const badgeWidth = itemsWidth + socialPadX * 2;
+      const badgeX = (pageWidth - badgeWidth) / 2;
+      const centerY = socialTop + badgeHeight / 2;
+      const white = [1, 1, 1];
+      const blueBadge = [0.04, 0.22, 0.34];
+      const blueBorder = [0.02, 0.12, 0.2];
+
+      addRoundRect(badgeX, socialTop, badgeWidth, badgeHeight, badgeHeight / 2, blueBadge);
+      addRoundRect(badgeX, socialTop, badgeWidth, badgeHeight, badgeHeight / 2, blueBorder, { fill: false, lineWidth: 0.4 });
+
+      let socialX = badgeX + socialPadX;
+      const drawWhatsappLogo = (cx, topY, size) => {
+        const radius = size / 2;
+        addCircle(cx, topY, radius, [0.145, 0.827, 0.4]);
+        addLine(cx - radius * 0.4, topY - radius * 0.25, cx + radius * 0.3, topY + radius * 0.25, white, 0.7);
+        addCircle(cx - radius * 0.4, topY - radius * 0.25, 0.55, white);
+        addCircle(cx + radius * 0.3, topY + radius * 0.25, 0.55, white);
+      };
+      const drawInstagramLogo = (cx, topY, size) => {
+        const side = size;
+        addGradientRoundRect(
+          cx - side / 2,
+          topY - side / 2,
+          side,
+          side,
+          side * 0.28,
+          [
+            [0, [0.31, 0.357, 0.835]],
+            [0.5, [0.784, 0.216, 0.671]],
+            [1, [1, 0.867, 0.333]]
+          ],
+          18
+        );
+        addRoundRect(cx - side * 0.3, topY - side * 0.3, side * 0.6, side * 0.6, side * 0.18, white, { fill: false, lineWidth: 0.55 });
+        addCircle(cx, topY, side * 0.18, white, { fill: false, lineWidth: 0.55 });
+        addCircle(cx + side * 0.25, topY - side * 0.25, 0.45, white);
+      };
+      const drawSocialItem = (value, itemWidth, iconDrawer) => {
+        iconDrawer(socialX + socialIconSize / 2, centerY, socialIconSize);
+        addText(value, socialX + socialIconSize + socialIconGap, centerY + 2.5, {
+          size: socialFontSize,
+          bold: true,
+          color: white
+        });
+        socialX += itemWidth;
+      };
+
+      if (whatsapp) drawSocialItem(whatsapp, whatsappWidth, drawWhatsappLogo);
+      if (whatsapp && instagram) {
+        socialX += socialGap;
+        addLine(socialX, centerY - 3, socialX, centerY + 3, [0.72, 0.84, 0.9], dividerWidth);
+        socialX += dividerWidth + socialGap;
+      }
+      if (instagram) drawSocialItem(instagram, instagramWidth, drawInstagramLogo);
     }
 
     return commands.join('\n');
@@ -2680,7 +2925,7 @@
     const endObject = () => append('endobj\n');
 
     const images = [];
-    let nextObjectNumber = 10;
+    let nextObjectNumber = 11;
     const registerImage = (name, image) => {
       const number = nextObjectNumber++;
       const maskNumber = image.maskBytes ? nextObjectNumber++ : 0;
@@ -2705,7 +2950,7 @@
     startObject(3);
     const xObjectEntries = images.map((image) => `/${image.name} ${image.number} 0 R`).join(' ');
     const xObjectResource = xObjectEntries ? ` /XObject << ${xObjectEntries} >>` : '';
-    append(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pdfNumber(layout.pageWidth)} ${pdfNumber(layout.pageHeight)}] /Resources << /ProcSet [/PDF /Text /ImageC] /Font << /F1 4 0 R /F2 5 0 R >> /ExtGState << /GSa 7 0 R /GSb 8 0 R /GSc 9 0 R >>${xObjectResource} >> /Contents 6 0 R >>\n`);
+    append(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pdfNumber(layout.pageWidth)} ${pdfNumber(layout.pageHeight)}] /Resources << /ProcSet [/PDF /Text /ImageC] /Font << /F1 4 0 R /F2 5 0 R /F3 10 0 R >> /ExtGState << /GSa 7 0 R /GSb 8 0 R /GSc 9 0 R >>${xObjectResource} >> /Contents 6 0 R >>\n`);
     endObject();
 
     startObject(4);
@@ -2733,6 +2978,10 @@
 
     startObject(9);
     append('<< /Type /ExtGState /ca 0.035 /CA 0.035 >>\n');
+    endObject();
+
+    startObject(10);
+    append('<< /Type /Font /Subtype /Type1 /BaseFont /Times-BoldItalic /Encoding /WinAnsiEncoding >>\n');
     endObject();
 
     images.forEach(({ number, maskNumber, image }) => {
@@ -2814,7 +3063,7 @@
     }
 
     const margin = 140;
-    const headerFontSize = 30;
+    const headerFontSize = 58;
     const timeFontSize = 48;
     const timeUnitSize = 30;
     const routeFontSize = 38;
@@ -2824,7 +3073,7 @@
     const dateFontSize = 46;
 
     const timeColumnWidth = Math.ceil(Math.max(
-      measure('JAM', 700, headerFontSize),
+      measure('JAM', 800, headerFontSize),
       measure('00.00', 800, timeFontSize) + measure(' WIB', 700, timeUnitSize)
     ) + 70);
     let routeColumnWidth = Math.ceil(
@@ -2832,7 +3081,7 @@
     );
     routeColumnWidth = Math.min(routeColumnWidth, 1460);
     let nameColumnWidth = Math.ceil(Math.max(
-      measure('KAPAL', 700, headerFontSize),
+      measure('KAPAL', 800, headerFontSize),
       ...rows.map((row) => measure(row.ship || '—', 700, nameFontSize)),
       ...state.ships.map((name) => measure(name, 700, nameFontSize))
     ) + 90);
@@ -2866,17 +3115,19 @@
       }
     }
 
-    const logoTop = 84;
-    const companyBaseline = logoTop + logoHeight + (logoImage ? 46 : 54);
-    const ruleTop = companyBaseline + 30;
-    const ruleHeight = 5;
-    const titleBaseline = ruleTop + ruleHeight + 88;
-    const dateBaseline = titleBaseline + 66;
+    const logoTop = 70;
+    const companyBaseline = logoTop + logoHeight + (logoImage ? 42 : 50);
+    const ruleTop = companyBaseline + 26;
+    const ruleHeight = 6;
+    /* Beri napas antara garis, judul, tanggal, dan tabel agar komposisi tidak rapat. */
+    const titleBaseline = ruleTop + ruleHeight + 100;
+    const dateBaseline = titleBaseline + 68;
 
-    const tableTop = dateBaseline + 56;
+    const tableTop = dateBaseline + 64;
     const headerHeight = 108;
     const rowHeight = 138;
-    const tableBottom = tableTop + headerHeight + rows.length * rowHeight;
+    const tableHeight = headerHeight + rows.length * rowHeight;
+    const tableBottom = tableTop + tableHeight;
 
     let photoWidth = 0;
     let photoHeight = 0;
@@ -2884,15 +3135,28 @@
       const naturalWidth = photoImage.naturalWidth || photoImage.width;
       const naturalHeight = photoImage.naturalHeight || photoImage.height;
       if (naturalWidth && naturalHeight) {
-        photoWidth = Math.round(contentWidth * 0.86);
-        photoHeight = Math.round(photoWidth * (naturalHeight / naturalWidth));
+        const maxPhotoWidth = contentWidth * 0.86;
+        const maxPhotoHeight = contentWidth * 0.48;
+        const scale = Math.min(maxPhotoWidth / naturalWidth, maxPhotoHeight / naturalHeight);
+        photoWidth = Math.max(1, Math.round(naturalWidth * scale));
+        photoHeight = Math.max(1, Math.round(naturalHeight * scale));
       }
     }
-    const photoTop = tableBottom + Math.max(28, Math.round(contentWidth * 0.02));
-    const photoBottomGap = photoWidth
-      ? Math.max(24, Math.round(contentWidth * 0.015))
-      : Math.max(60, Math.round(contentWidth * 0.046));
-    const height = Math.ceil((photoWidth ? photoTop + photoHeight : tableBottom) + photoBottomGap);
+    const photoTop = tableBottom + Math.max(18, Math.round(contentWidth * 0.012));
+
+    /* Bagian penutup: TERIMA KASIH dan badge sosial media. */
+    const thanksFont = '700 34px "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive';
+    const thanksSize = 34;
+    const thanksGap = Math.max(30, Math.round(contentWidth * 0.018));
+    const contentBottom = photoWidth ? photoTop + photoHeight : tableBottom;
+    const thanksBaseline = contentBottom + thanksGap + thanksSize;
+    const socialHeight = 54;
+    const socialGap = 18;
+    const socialTop = thanksBaseline + socialGap;
+    const hasSocial = Boolean(String(state.whatsapp || '').trim() || String(state.instagram || '').trim());
+    const closingBottom = hasSocial ? socialTop + socialHeight : thanksBaseline;
+    const frameInset = Math.max(26, Math.round(contentWidth * 0.014));
+    const height = Math.ceil(closingBottom + frameInset + Math.max(38, Math.round(contentWidth * 0.016)));
 
     canvas.width = width;
     canvas.height = height;
@@ -2901,99 +3165,71 @@
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
 
-    /* Kertas lembut dengan sapuan biru, lengkungan, dan titik dekoratif */
-    const paperGradient = context.createLinearGradient(0, 0, width, height);
-    paperGradient.addColorStop(0, '#f3f9ff');
-    paperGradient.addColorStop(0.36, '#e5effe');
-    paperGradient.addColorStop(0.68, '#dce9fd');
-    paperGradient.addColorStop(1, '#edf5ff');
-    context.fillStyle = paperGradient;
+    /* Latar kertas polos dengan warna dasar yang sama seperti desain awal. */
+    context.fillStyle = '#e7f0fe';
     context.fillRect(0, 0, width, height);
 
-    const paintEllipseGlow = (cx, cy, radiusX, radiusY, stops) => {
-      context.save();
-      context.translate(cx, cy);
-      context.scale(radiusX, radiusY);
-      const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-      stops.forEach(([offset, color]) => gradient.addColorStop(offset, color));
-      context.fillStyle = gradient;
-      context.fillRect(-1, -1, 2, 2);
-      context.restore();
-    };
-    const paintRing = (cx, cy, radius, color, lineWidth, alpha) => {
-      context.save();
-      context.globalAlpha = alpha;
-      context.strokeStyle = color;
-      context.lineWidth = lineWidth;
+    /* Pembantu bentuk badge dan elevasi tabel. */
+    const drawRoundRect = (x, y, w, h, r) => {
+      const radius = Math.max(0, Math.min(r, w / 2, h / 2));
       context.beginPath();
-      context.arc(cx, cy, radius, 0, Math.PI * 2);
+      if (typeof context.roundRect === 'function') {
+        context.roundRect(x, y, w, h, radius);
+        return;
+      }
+      context.moveTo(x + radius, y);
+      context.lineTo(x + w - radius, y);
+      context.arcTo(x + w, y, x + w, y + radius, radius);
+      context.lineTo(x + w, y + h - radius);
+      context.arcTo(x + w, y + h, x + w - radius, y + h, radius);
+      context.lineTo(x + radius, y + h);
+      context.arcTo(x, y + h, x, y + h - radius, radius);
+      context.lineTo(x, y + radius);
+      context.arcTo(x, y, x + radius, y, radius);
+      context.closePath();
+    };
+    const drawBadge = (x, y, w, h, options = {}) => {
+      const {
+        fillTop = '#ffffff',
+        fillBottom = '#eef4fa',
+        stroke = 'rgba(6, 44, 74, 0.16)',
+        shadow = true,
+        dashed = false
+      } = options;
+      context.save();
+      if (shadow) {
+        context.shadowColor = 'rgba(6, 44, 74, 0.18)';
+        context.shadowBlur = 9;
+        context.shadowOffsetY = 3;
+      }
+      const fill = context.createLinearGradient(0, y, 0, y + h);
+      fill.addColorStop(0, fillTop);
+      fill.addColorStop(1, fillBottom);
+      context.fillStyle = fill;
+      drawRoundRect(x, y, w, h, h / 2);
+      context.fill();
+      context.restore();
+
+      context.save();
+      context.strokeStyle = stroke;
+      context.lineWidth = 2;
+      if (dashed) context.setLineDash([7, 6]);
+      drawRoundRect(x, y, w, h, h / 2);
       context.stroke();
       context.restore();
     };
-    const paintDots = (startX, startY, columns, rowsCount, gap, color, alpha) => {
-      context.save();
-      context.globalAlpha = alpha;
-      context.fillStyle = color;
-      for (let column = 0; column < columns; column += 1) {
-        for (let row = 0; row < rowsCount; row += 1) {
-          context.beginPath();
-          context.arc(startX + column * gap, startY + row * gap, 2.4, 0, Math.PI * 2);
-          context.fill();
-        }
-      }
-      context.restore();
-    };
 
-    paintEllipseGlow(width * 1.01, -height * 0.03, width * 0.62, height * 0.5, [
-      [0, 'rgba(0, 108, 242, 0.2)'],
-      [0.42, 'rgba(0, 108, 242, 0.075)'],
-      [1, 'rgba(0, 108, 242, 0)']
-    ]);
-    paintEllipseGlow(-width * 0.02, height * 1.02, width * 0.56, height * 0.46, [
-      [0, 'rgba(0, 108, 242, 0.16)'],
-      [0.46, 'rgba(0, 108, 242, 0.055)'],
-      [1, 'rgba(0, 108, 242, 0)']
-    ]);
-    paintEllipseGlow(width * 0.05, height * 0.07, width * 0.3, height * 0.26, [
-      [0, 'rgba(0, 108, 242, 0.05)'],
-      [1, 'rgba(0, 108, 242, 0)']
-    ]);
-    paintEllipseGlow(width * 0.96, height * 0.9, width * 0.28, height * 0.24, [
-      [0, 'rgba(0, 108, 242, 0.04)'],
-      [1, 'rgba(0, 108, 242, 0)']
-    ]);
-
-    const blueArcCenterX = width * 0.97;
-    const blueArcCenterY = -width * 0.09;
-    const blueArcRadius = width * 0.29;
-    paintRing(blueArcCenterX, blueArcCenterY, blueArcRadius, '#006cf2', 3, 0.16);
-    paintRing(blueArcCenterX, blueArcCenterY, blueArcRadius + 30, '#006cf2', 26, 0.04);
-    paintRing(blueArcCenterX, blueArcCenterY, blueArcRadius + 68, '#006cf2', 1.4, 0.08);
-
-    const bottomArcCenterX = width * 0.03;
-    const bottomArcCenterY = height + width * 0.07;
-    const bottomArcRadius = width * 0.26;
-    paintRing(bottomArcCenterX, bottomArcCenterY, bottomArcRadius, '#006cf2', 2.8, 0.12);
-    paintRing(bottomArcCenterX, bottomArcCenterY, bottomArcRadius + 26, '#006cf2', 22, 0.03);
-    paintRing(bottomArcCenterX, bottomArcCenterY, bottomArcRadius + 61, '#006cf2', 1.2, 0.06);
-
-    paintDots(margin * 0.55, margin * 0.5, 7, 5, 46, '#006cf2', 0.16);
-    paintDots(width - margin * 0.55 - 6 * 46, height - margin * 0.5 - 4 * 46, 7, 5, 46, '#006cf2', 0.12);
-
+    /* Bingkai luar denah jadwal, mengikuti ukuran kanvas secara otomatis. */
     context.save();
-    context.globalAlpha = 0.1;
-    context.strokeStyle = '#006cf2';
-    context.lineWidth = 4;
-    context.beginPath();
-    context.moveTo(margin * 0.35, height - 34);
-    context.bezierCurveTo(width * 0.3, height - 92, width * 0.7, height - 4, width - margin * 0.35, height - 42);
-    context.stroke();
-    context.globalAlpha = 0.065;
-    context.strokeStyle = '#006cf2';
-    context.lineWidth = 3;
-    context.beginPath();
-    context.moveTo(margin * 0.7, height - 23);
-    context.bezierCurveTo(width * 0.34, height - 72, width * 0.68, height + 8, width - margin * 0.7, height - 31);
+    context.strokeStyle = 'rgba(10, 58, 102, 0.82)';
+    context.lineWidth = Math.max(3, Math.round(contentWidth * 0.0018));
+    drawRoundRect(
+      frameInset,
+      frameInset,
+      width - frameInset * 2,
+      height - frameInset * 2,
+      12
+    );
     context.stroke();
     context.restore();
 
@@ -3023,17 +3259,44 @@
     context.fillText('JADWAL KEBERANGKATAN BATAM', width / 2, titleBaseline);
 
     const dateLabel = getDocumentDateLabel() || 'HARI DAN TANGGAL BELUM DIATUR';
+    const dateTextWidth = measure(dateLabel, 700, dateFontSize);
+    const datePadX = 48;
+    const datePadY = 16;
+    const dateBadgeWidth = dateTextWidth + datePadX * 2;
+    const dateBadgeHeight = dateFontSize + datePadY * 2;
+    const dateBadgeX = (width - dateBadgeWidth) / 2;
+    const dateBadgeY = dateBaseline - dateFontSize * 0.35 - dateBadgeHeight / 2;
+    drawBadge(dateBadgeX, dateBadgeY, dateBadgeWidth, dateBadgeHeight, {
+      fillBottom: '#f4f9ff',
+      stroke: 'rgba(6, 44, 74, 0.22)'
+    });
     context.fillStyle = '#062c4a';
     context.font = font(700, dateFontSize);
     context.fillText(dateLabel, width / 2, dateBaseline);
 
+    /* Tabel jadwal dengan elevasi lembut (efek 3D/4D halus) */
+    context.save();
+    context.shadowColor = 'rgba(6, 44, 74, 0.3)';
+    context.shadowBlur = 36;
+    context.shadowOffsetY = 16;
+    context.fillStyle = '#fcfdff';
+    drawRoundRect(margin, tableTop, contentWidth, tableHeight, 14);
+    context.fill();
+    context.restore();
+
+    context.save();
+    drawRoundRect(margin, tableTop, contentWidth, tableHeight, 14);
+    context.clip();
+
     /* Header tabel */
     context.fillStyle = '#062c4a';
     context.fillRect(margin, tableTop, contentWidth, headerHeight);
+    context.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    context.fillRect(margin, tableTop, contentWidth, 3);
     context.fillStyle = '#d71920';
     context.fillRect(margin, tableTop + headerHeight - 4, contentWidth, 4);
     context.fillStyle = '#ffffff';
-    context.font = font(700, headerFontSize);
+    context.font = font(800, headerFontSize);
     const headerBaseline = tableTop + headerHeight / 2 + headerFontSize * 0.35;
     context.fillText('JAM', (xTime + xRoute) / 2, headerBaseline);
     context.fillText('RUTE', (xRoute + xName) / 2, headerBaseline);
@@ -3100,41 +3363,78 @@
 
     rowTop = tableTop + headerHeight;
     rows.forEach((entry) => {
-      /* Jam: hitam */
+      const rowCenter = rowTop + rowHeight / 2;
+
+      /* Jam dan WIB dalam satu badge merah. */
       const timeValueWidth = measure(entry.time, 800, timeFontSize);
       const timeUnitWidth = measure(' WIB', 700, timeUnitSize);
-      const timeStart = (xTime + xRoute) / 2 - (timeValueWidth + timeUnitWidth) / 2;
-      const timeBaseline = rowTop + rowHeight / 2 + timeFontSize * 0.35;
+      const timePadX = 18;
+      const timeBadgeHeight = timeFontSize + 18;
+      const timeBadgeWidth = timeValueWidth + timeUnitWidth + timePadX * 2;
+      const timeCenter = (xTime + xRoute) / 2;
+      const timeBadgeX = timeCenter - timeBadgeWidth / 2;
+      const timeBadgeY = rowCenter - timeBadgeHeight / 2;
+      drawBadge(timeBadgeX, timeBadgeY, timeBadgeWidth, timeBadgeHeight, {
+        fillTop: '#e0242b',
+        fillBottom: '#c1141b',
+        stroke: 'rgba(122, 10, 16, 0.6)'
+      });
+      const timeBaseline = rowCenter + timeFontSize * 0.35;
       context.textAlign = 'left';
-      context.fillStyle = '#111111';
+      context.fillStyle = '#ffffff';
       context.font = font(800, timeFontSize);
-      context.fillText(entry.time, timeStart, timeBaseline);
-      context.fillStyle = '#4a5761';
+      context.fillText(entry.time, timeBadgeX + timePadX, timeBaseline);
+      context.fillStyle = 'rgba(255, 255, 255, 0.86)';
       context.font = font(700, timeUnitSize);
-      context.fillText(' WIB', timeStart + timeValueWidth, timeBaseline);
+      context.fillText(' WIB', timeBadgeX + timePadX + timeValueWidth, timeBaseline);
 
-      /* Rute tetap satu baris */
+      /* Rute tetap satu baris, dibungkus badge yang menyesuaikan teks. */
       const routeSize = fitFontSize(entry.route, 700, routeFontSize, routeColumnWidth - 60, 24);
+      const routeTextWidth = measure(entry.route, 700, routeSize);
+      const routePadX = 22;
+      const routeBadgeWidth = routeTextWidth + routePadX * 2;
+      const routeBadgeHeight = routeSize + 18;
+      const routeBadgeX = (xRoute + xName) / 2 - routeBadgeWidth / 2;
+      const routeBadgeY = rowCenter - routeBadgeHeight / 2;
+      drawBadge(routeBadgeX, routeBadgeY, routeBadgeWidth, routeBadgeHeight, { fillBottom: '#f0f6fb' });
       context.textAlign = 'center';
-      context.fillStyle = '#123f63';
+      context.fillStyle = '#111111';
       context.font = font(700, routeSize);
-      context.fillText(entry.route, (xRoute + xName) / 2, rowTop + rowHeight / 2 + routeSize * 0.35);
+      context.fillText(entry.route, (xRoute + xName) / 2, rowCenter + routeSize * 0.35);
 
-      /* Nama kapal */
+      /* Nama kapal dengan badge biru yang mengikuti panjang nama. */
       const hasName = Boolean(entry.ship);
       const name = hasName ? entry.ship : '—';
       const nameSize = fitFontSize(name, hasName ? 700 : 400, nameFontSize, nameColumnWidth - 60, 24);
-      context.fillStyle = hasName ? '#1c2c39' : '#8d9aa3';
+      const nameTextWidth = measure(name, hasName ? 700 : 400, nameSize);
+      const namePadX = 22;
+      const nameBadgeWidth = nameTextWidth + namePadX * 2;
+      const nameBadgeHeight = nameSize + 18;
+      const nameBadgeX = xName + nameColumnWidth / 2 - nameBadgeWidth / 2;
+      const nameBadgeY = rowCenter - nameBadgeHeight / 2;
+      drawBadge(nameBadgeX, nameBadgeY, nameBadgeWidth, nameBadgeHeight, {
+        fillTop: hasName ? '#0f5375' : '#f8fbfd',
+        fillBottom: hasName ? '#083a5a' : '#f8fbfd',
+        stroke: hasName ? 'rgba(4, 35, 54, 0.42)' : 'rgba(120, 140, 155, 0.35)',
+        shadow: hasName,
+        dashed: !hasName
+      });
+      context.fillStyle = hasName ? '#ffffff' : '#8d9aa3';
       context.font = font(hasName ? 700 : 400, nameSize);
-      context.fillText(name, xName + nameColumnWidth / 2, rowTop + rowHeight / 2 + nameSize * 0.35);
+      context.fillText(name, xName + nameColumnWidth / 2, rowCenter + nameSize * 0.35);
 
       rowTop += rowHeight;
     });
 
+    context.restore();
+
     /* Bingkai tabel */
-    context.strokeStyle = '#dbe5ed';
+    context.save();
+    context.strokeStyle = '#d6e2ec';
     context.lineWidth = 2;
-    context.strokeRect(margin + 1, tableTop + 1, contentWidth - 2, headerHeight + rows.length * rowHeight - 2);
+    drawRoundRect(margin + 1, tableTop + 1, contentWidth - 2, tableHeight - 2, 13);
+    context.stroke();
+    context.restore();
 
     /* Foto kapal di bawah tabel: utuh, terpusat, dan menyisakan margin dalam */
     if (photoImage && photoWidth && photoHeight) {
@@ -3145,6 +3445,198 @@
         photoWidth,
         photoHeight
       );
+    }
+
+    /* Penutup: TERIMA KASIH dengan flourish yang saling bercermin. */
+    const THANKS_FLOURISH_LENGTH = 104;
+    const drawThanksFlourish = (originX, centerY, direction, scale = 1) => {
+      context.save();
+      context.translate(originX, centerY);
+      context.scale(direction * scale, scale);
+      context.strokeStyle = '#0a3a66';
+      context.lineWidth = 2.4;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      context.beginPath();
+      context.moveTo(2, 2);
+      context.bezierCurveTo(5, -7, 12, -6, 12, 0);
+      context.bezierCurveTo(12, 4, 8, 5, 6.5, 2);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(15, 0);
+      context.lineTo(70, 0);
+      context.stroke();
+      context.fillStyle = '#d71920';
+      context.beginPath();
+      context.arc(79, 0, 2.8, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.moveTo(87, 0);
+      context.lineTo(104, 0);
+      context.stroke();
+      context.restore();
+    };
+    const drawWhatsappLogo = (cx, cy, size) => {
+      const r = size / 2;
+      context.save();
+      context.fillStyle = '#25D366';
+      context.beginPath();
+      context.arc(cx, cy, r * 0.92, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.moveTo(cx - r * 0.55, cy + r * 0.62);
+      context.lineTo(cx - r * 0.92, cy + r * 0.92);
+      context.lineTo(cx - r * 0.28, cy + r * 0.76);
+      context.closePath();
+      context.fill();
+      context.strokeStyle = '#ffffff';
+      context.lineWidth = Math.max(2, size * 0.11);
+      context.lineCap = 'round';
+      context.beginPath();
+      context.moveTo(cx - r * 0.3, cy - r * 0.3);
+      context.quadraticCurveTo(cx - r * 0.08, cy + r * 0.08, cx + r * 0.3, cy + r * 0.3);
+      context.stroke();
+      context.fillStyle = '#ffffff';
+      context.beginPath();
+      context.arc(cx - r * 0.3, cy - r * 0.3, r * 0.12, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.arc(cx + r * 0.3, cy + r * 0.3, r * 0.12, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    };
+    const drawInstagramLogo = (cx, cy, size) => {
+      const s = size;
+      context.save();
+      const gradient = context.createLinearGradient(cx - s * 0.5, cy + s * 0.5, cx + s * 0.5, cy - s * 0.5);
+      gradient.addColorStop(0, '#FFDD55');
+      gradient.addColorStop(0.32, '#FF543E');
+      gradient.addColorStop(0.68, '#C837AB');
+      gradient.addColorStop(1, '#4F5BD5');
+      context.fillStyle = gradient;
+      drawRoundRect(cx - s * 0.45, cy - s * 0.45, s * 0.9, s * 0.9, s * 0.26);
+      context.fill();
+      context.strokeStyle = '#ffffff';
+      context.lineWidth = Math.max(2, size * 0.09);
+      drawRoundRect(cx - s * 0.29, cy - s * 0.29, s * 0.58, s * 0.58, s * 0.17);
+      context.stroke();
+      context.beginPath();
+      context.arc(cx, cy, s * 0.17, 0, Math.PI * 2);
+      context.stroke();
+      context.fillStyle = '#ffffff';
+      context.beginPath();
+      context.arc(cx + s * 0.24, cy - s * 0.24, s * 0.055, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    };
+
+    context.save();
+    context.textAlign = 'center';
+    context.font = thanksFont;
+    context.fillStyle = '#0a3a66';
+    context.fillText('TERIMA KASIH', width / 2, thanksBaseline);
+
+    /*
+     * Ukur batas tinta teks yang sebenarnya. Lebar advance saja tidak cukup
+     * untuk font script karena ekor huruf dapat melewati kotak advance-nya,
+     * terutama saat font fallback perangkat berbeda. Dengan pengukuran piksel
+     * ini, flourish tidak akan pernah menimpa huruf terakhir.
+     */
+    const thanksMetrics = context.measureText('TERIMA KASIH');
+    let thanksLeft = Math.max(thanksMetrics.width / 2, thanksMetrics.actualBoundingBoxLeft || 0);
+    let thanksRight = Math.max(thanksMetrics.width / 2, thanksMetrics.actualBoundingBoxRight || 0);
+    let thanksCenterY = thanksBaseline - thanksSize * 0.3;
+    const probeCanvas = document.createElement('canvas');
+    const probeContext = probeCanvas.getContext('2d');
+    if (probeContext) {
+      probeCanvas.width = Math.ceil(Math.max(thanksMetrics.width * 2.2, thanksSize * 10));
+      probeCanvas.height = Math.ceil(thanksSize * 3);
+      probeContext.font = thanksFont;
+      probeContext.textAlign = 'center';
+      probeContext.textBaseline = 'alphabetic';
+      probeContext.fillStyle = '#000000';
+      const probeBaseline = Math.round(thanksSize * 2);
+      probeContext.fillText('TERIMA KASIH', probeCanvas.width / 2, probeBaseline);
+      const probePixels = probeContext.getImageData(0, 0, probeCanvas.width, probeCanvas.height).data;
+      let minX = probeCanvas.width;
+      let maxX = -1;
+      let minY = probeCanvas.height;
+      let maxY = -1;
+      for (let y = 0; y < probeCanvas.height; y += 1) {
+        for (let x = 0; x < probeCanvas.width; x += 1) {
+          if (probePixels[(y * probeCanvas.width + x) * 4 + 3] > 24) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX >= 0) {
+        thanksLeft = probeCanvas.width / 2 - minX;
+        thanksRight = maxX - probeCanvas.width / 2;
+        thanksCenterY = thanksBaseline + (minY + maxY) / 2 - probeBaseline;
+      }
+    }
+
+    const thanksHalfWidth = Math.max(thanksLeft, thanksRight) + 4;
+    const flourishScale = thanksSize / 34;
+    const flourishGap = Math.round(thanksSize * 1.15);
+    const flourishOffset = flourishGap + THANKS_FLOURISH_LENGTH * flourishScale;
+    drawThanksFlourish(width / 2 - thanksHalfWidth - flourishOffset, thanksCenterY, 1, flourishScale);
+    drawThanksFlourish(width / 2 + thanksHalfWidth + flourishOffset, thanksCenterY, -1, flourishScale);
+    context.restore();
+
+    const whatsapp = String(state.whatsapp || '').trim();
+    const instagram = String(state.instagram || '').trim();
+    if (whatsapp || instagram) {
+      const socialFontSize = 30;
+      const socialPadX = 26;
+      const socialIconSize = 30;
+      const socialIconGap = 11;
+      const socialGapX = 17;
+      const dividerWidth = 2;
+      const whatsappTextWidth = whatsapp ? measure(whatsapp, 700, socialFontSize) : 0;
+      const instagramTextWidth = instagram ? measure(instagram, 700, socialFontSize) : 0;
+      const whatsappWidth = whatsapp ? whatsappTextWidth + socialIconSize + socialIconGap : 0;
+      const instagramWidth = instagram ? instagramTextWidth + socialIconSize + socialIconGap : 0;
+      const itemsWidth = whatsappWidth + instagramWidth
+        + (whatsapp && instagram ? socialGapX * 2 + dividerWidth : 0);
+      const badgeWidth = itemsWidth + socialPadX * 2;
+      const badgeX = (width - badgeWidth) / 2;
+
+      drawBadge(badgeX, socialTop, badgeWidth, socialHeight, {
+        fillTop: '#0d4a6b',
+        fillBottom: '#062f4b',
+        stroke: 'rgba(3, 28, 44, 0.5)'
+      });
+
+      let socialX = badgeX + socialPadX;
+      const centerY = socialTop + socialHeight / 2;
+      const drawSocialItem = (value, itemWidth, iconDrawer) => {
+        iconDrawer(socialX + socialIconSize / 2, centerY, socialIconSize);
+        context.textAlign = 'left';
+        context.fillStyle = '#ffffff';
+        context.font = font(700, socialFontSize);
+        context.fillText(value, socialX + socialIconSize + socialIconGap, centerY + socialFontSize * 0.35);
+        socialX += itemWidth;
+      };
+
+      if (whatsapp) drawSocialItem(whatsapp, whatsappWidth, drawWhatsappLogo);
+      if (whatsapp && instagram) {
+        socialX += socialGapX;
+        context.save();
+        context.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        context.lineWidth = dividerWidth;
+        context.lineCap = 'round';
+        context.beginPath();
+        context.moveTo(socialX, centerY - 11);
+        context.lineTo(socialX, centerY + 11);
+        context.stroke();
+        context.restore();
+        socialX += dividerWidth + socialGapX;
+      }
+      if (instagram) drawSocialItem(instagram, instagramWidth, drawInstagramLogo);
     }
 
     return new Promise((resolve, reject) => {
