@@ -1448,9 +1448,9 @@
     .doc-social-card--left { left: 0; }
     .doc-social-card--right {
       right: 0;
-      flex-direction: row-reverse;
-      justify-content: flex-start;
-      text-align: right;
+      /* UPDATE: RIGHT WHATSAPP TEXT ORDER - urutan ikon lalu nomor, sama seperti kotak kiri. */
+      justify-content: flex-end;
+      text-align: left;
     }
     .doc-social-card--ig {
       left: 50%;
@@ -2129,6 +2129,30 @@
        * cetak, PNG, dan PDF identik di Desktop maupun Mobile. Tidak ada
        * pengecilan font khusus mobile pada isi dokumen.
        */
+      /* UPDATE: MOBILE SHIP SELECTION LAYOUT - pilih kapal tidak tertimpa tombol. */
+      .chandra-row {
+        grid-template-columns: 64px minmax(0, 1fr);
+        grid-template-areas:
+          "time select"
+          "actions actions";
+        gap: 8px 10px;
+        padding: 10px;
+      }
+      .chandra-time { grid-area: time; align-self: center; }
+      .chandra-row .entry-select { grid-area: select; min-width: 0; }
+      .chandra-row .entry-select select { width: 100%; min-width: 0; }
+      .chandra-row-actions {
+        grid-area: actions;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .chandra-row-actions .entry-action {
+        width: 100%;
+        min-height: 40px;
+        padding: 0 10px;
+        font-size: 11.5px;
+      }
     }
     @media (max-width: 560px) {
       .paper-caption { padding: 0 2px; }
