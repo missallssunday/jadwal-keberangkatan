@@ -342,8 +342,10 @@
           </div>
           <div class="card-body" id="companyCardBody" data-collapsed="true">
             <div class="field company-field">
-              <label for="companyNameInput">Nama Perusahaan</label>
+              <label for="companyNameInput" id="companyNameLabel">Nama Perusahaan</label>
               <input type="text" id="companyNameInput" maxlength="120" placeholder="NAMA PERUSAHAAN" autocomplete="organization">
+              <!-- UPDATE: CHANDRA SPECIAL ACCOUNT - nama perusahaan multi-baris -->
+              <textarea id="companyNameTextarea" rows="3" maxlength="300" placeholder="NAMA PERUSAHAAN (BOLEH LEBIH DARI SATU BARIS)" autocomplete="organization" hidden></textarea>
             </div>
             <div class="company-social">
               <span class="company-social-title">Sosial Media</span>
@@ -351,6 +353,11 @@
                 <div class="field company-social-field">
                   <label for="companyWhatsappInput">WhatsApp</label>
                   <input type="tel" id="companyWhatsappInput" maxlength="24" placeholder="WHATSAPP" inputmode="tel" autocomplete="off">
+                </div>
+                <!-- UPDATE: CHANDRA SPECIAL ACCOUNT - WhatsApp kedua (boleh huruf, spasi, tanda hubung) -->
+                <div class="field company-social-field" id="companyWhatsapp2Field" hidden>
+                  <label for="companyWhatsapp2Input">WhatsApp 2</label>
+                  <input type="text" id="companyWhatsapp2Input" maxlength="60" placeholder="CONTOH: 0812-8809-2279 - BATAM" inputmode="text" autocomplete="off">
                 </div>
                 <div class="field company-social-field">
                   <label for="companyInstagramInput">Instagram</label>
@@ -404,7 +411,7 @@
           <div class="card-head">
             <span class="card-icon" aria-hidden="true"><svg class="icon"><use href="#i-ship"></use></svg></span>
             <div class="card-head-copy">
-              <h2 id="builderTitle">Nama Kapal per Jam Keberangkatan</h2>
+              <h2 id="builderTitle">Nama Kapal - Jam Keberangkatan</h2>
             </div>
           </div>
           <div class="builder-tools">
@@ -421,7 +428,7 @@
         <div class="progress-track" id="builderProgress" role="progressbar" aria-label="Progres pengisian nama kapal" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0">
           <span class="progress-fill" id="progressFill"></span>
         </div>
-        <div class="entry-table">
+        <div class="entry-table" id="builderEntryTable">
           <div class="entry-thead" aria-hidden="true">
             <span>Jam</span>
             <span>Rute</span>
@@ -429,6 +436,40 @@
             <span>Aksi</span>
           </div>
           <div id="departureRows"></div>
+        </div>
+        <!-- UPDATE: CHANDRA SPECIAL ACCOUNT - form dua arah perjalanan -->
+        <div class="chandra-builder" id="chandraBuilder" hidden>
+          <section class="chandra-panel chandra-panel--left" aria-labelledby="chandraLeftTitle">
+            <header class="chandra-panel-head">
+              <span class="chandra-panel-icon" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"></use></svg></span>
+              <div>
+                <h3 class="chandra-panel-title" id="chandraLeftTitle">TANJUNG BALAI - HARBOUR BAY</h3>
+                <span>Arah keberangkatan</span>
+              </div>
+              <span class="chandra-panel-count" id="chandraLeftCount">0 JADWAL</span>
+            </header>
+            <div class="chandra-rows" id="chandraLeftRows"></div>
+            <button class="btn btn-soft btn-sm chandra-add" type="button" data-chandra-add="TANJUNG BALAI - HARBOUR BAY">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+              Tambah Rute
+            </button>
+          </section>
+          <span class="chandra-gap" aria-hidden="true"></span>
+          <section class="chandra-panel chandra-panel--right" aria-labelledby="chandraRightTitle">
+            <header class="chandra-panel-head">
+              <span class="chandra-panel-icon" aria-hidden="true"><svg class="icon"><use href="#i-arrow-left"></use></svg></span>
+              <div>
+                <h3 class="chandra-panel-title" id="chandraRightTitle">HARBOUR BAY - TANJUNG BALAI</h3>
+                <span>Arah keberangkatan</span>
+              </div>
+              <span class="chandra-panel-count" id="chandraRightCount">0 JADWAL</span>
+            </header>
+            <div class="chandra-rows" id="chandraRightRows"></div>
+            <button class="btn btn-soft btn-sm chandra-add" type="button" data-chandra-add="HARBOUR BAY - TANJUNG BALAI">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+              Tambah Rute
+            </button>
+          </section>
         </div>
       </section>
 
@@ -620,11 +661,11 @@
           </div>
           <p class="doc-company-name" id="docCompanyName"></p>
           <span class="doc-rule" aria-hidden="true"></span>
-          <h2 class="doc-title">Jadwal Keberangkatan Batam</h2>
+          <h2 class="doc-title" id="docTitle">Jadwal Keberangkatan Batam</h2>
           <p class="doc-date is-empty" id="docDate">Hari dan tanggal belum diatur</p>
         </header>
 
-        <div class="doc-schedule" role="table" aria-label="Jadwal keberangkatan Batam">
+        <div class="doc-schedule" id="docScheduleStandard" role="table" aria-label="Jadwal keberangkatan Batam">
           <div class="doc-watermark" aria-hidden="true">
             <img id="docWatermark" alt="">
           </div>
@@ -634,6 +675,20 @@
             <span class="doc-col-name" role="columnheader">KAPAL</span>
           </div>
           <div class="doc-schedule-body" id="docScheduleBody" role="rowgroup"></div>
+        </div>
+
+        <!-- UPDATE: CHANDRA SPECIAL ACCOUNT - hasil jadwal dua arah berdampingan -->
+        <div class="doc-dual" id="docDual" role="table" aria-label="Jadwal keberangkatan dua arah" hidden>
+          <div class="doc-dual-watermark" aria-hidden="true"><img id="docWatermarkDual" alt=""></div>
+          <section class="doc-dual-col" aria-labelledby="docDualLeftTitle">
+            <h3 class="doc-dual-title doc-dual-title--left" id="docDualLeftTitle">TANJUNG BALAI → HARBOUR BAY</h3>
+            <div class="doc-dual-body" id="docDualLeftBody" role="rowgroup"></div>
+          </section>
+          <span class="doc-dual-gap" aria-hidden="true"></span>
+          <section class="doc-dual-col" aria-labelledby="docDualRightTitle">
+            <h3 class="doc-dual-title doc-dual-title--right" id="docDualRightTitle">HARBOUR BAY → TANJUNG BALAI</h3>
+            <div class="doc-dual-body" id="docDualRightBody" role="rowgroup"></div>
+          </section>
         </div>
 
         <figure class="doc-photo" id="docPhotoWrap" hidden>
@@ -651,13 +706,22 @@
             </span>
           </p>
           <div class="doc-social" id="docSocial" hidden>
-            <span class="doc-social-badge">
+            <span class="doc-social-badge" id="docSocialBadge">
               <span class="doc-social-item" id="docSocialWhatsapp" hidden>
                 <svg class="doc-social-icon" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#25D366" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z"/>
                   <path fill="#ffffff" transform="translate(4.5 4.5) scale(0.62)" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.2 1l-2.3 2.2Z"/>
                 </svg>
                 <span class="doc-social-text" id="docSocialWhatsappText"></span>
+              </span>
+              <!-- UPDATE: CHANDRA SPECIAL ACCOUNT - WhatsApp kedua -->
+              <span class="doc-social-divider" id="docSocialDividerOne" aria-hidden="true" hidden>|</span>
+              <span class="doc-social-item" id="docSocialWhatsapp2" hidden>
+                <svg class="doc-social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#25D366" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z"/>
+                  <path fill="#ffffff" transform="translate(4.5 4.5) scale(0.62)" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.2 1l-2.3 2.2Z"/>
+                </svg>
+                <span class="doc-social-text" id="docSocialWhatsapp2Text"></span>
               </span>
               <span class="doc-social-divider" id="docSocialDivider" aria-hidden="true" hidden>|</span>
               <span class="doc-social-item" id="docSocialInstagram" hidden>
@@ -678,6 +742,42 @@
                 <span class="doc-social-text" id="docSocialInstagramText"></span>
               </span>
             </span>
+            <!-- UPDATE: SOCIAL MEDIA LAYOUT - tiga bagian terpisah (WA kiri, IG tengah, WA kanan) -->
+            <div class="doc-social-triple" id="docSocialTriple" hidden>
+              <span class="doc-social-card doc-social-card--wa doc-social-card--left" id="docSocialTripleWhatsapp">
+                <svg class="doc-social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#25D366" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z"/>
+                  <path fill="#ffffff" transform="translate(4.5 4.5) scale(0.62)" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.2 1l-2.3 2.2Z"/>
+                </svg>
+                <span class="doc-social-text" id="docSocialTripleWhatsappText"></span>
+              </span>
+              <span class="doc-social-card doc-social-card--ig" id="docSocialTripleInstagram">
+                <span class="doc-social-ig-line">
+                  <svg class="doc-social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="igLogoGradientTriple" x1="0" y1="1" x2="1" y2="0">
+                        <stop offset="0" stop-color="#FFDD55"/>
+                        <stop offset="0.32" stop-color="#FF543E"/>
+                        <stop offset="0.68" stop-color="#C837AB"/>
+                        <stop offset="1" stop-color="#4F5BD5"/>
+                      </linearGradient>
+                    </defs>
+                    <rect x="3" y="3" width="18" height="18" rx="5.4" fill="url(#igLogoGradientTriple)"/>
+                    <rect x="6.3" y="6.3" width="11.4" height="11.4" rx="3.5" fill="none" stroke="#ffffff" stroke-width="1.7"/>
+                    <circle cx="12" cy="12" r="3.1" fill="none" stroke="#ffffff" stroke-width="1.7"/>
+                    <circle cx="16.7" cy="7.3" r="1" fill="#ffffff"/>
+                  </svg>
+                  <span class="doc-social-text" id="docSocialTripleInstagramText"></span>
+                </span>
+              </span>
+              <span class="doc-social-card doc-social-card--wa doc-social-card--right" id="docSocialTripleWhatsapp2">
+                <svg class="doc-social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#25D366" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z"/>
+                  <path fill="#ffffff" transform="translate(4.5 4.5) scale(0.62)" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.2 1l-2.3 2.2Z"/>
+                </svg>
+                <span class="doc-social-text" id="docSocialTripleWhatsapp2Text"></span>
+              </span>
+            </div>
           </div>
         </div>
       </article>
@@ -752,6 +852,14 @@
           <div class="field">
             <label for="newRole">Role</label>
             <input id="newRole" type="text" value="USER" readonly aria-readonly="true">
+          </div>
+          <!-- UPDATE: CHANDRA SPECIAL ACCOUNT - pilihan masa aktif Unlimited -->
+          <div class="field">
+            <label for="newExpiry">Masa Aktif</label>
+            <select id="newExpiry">
+              <option value="30" selected>30 Hari (Standar)</option>
+              <option value="unlimited">UNLIMITED (Tanpa Batas Waktu)</option>
+            </select>
           </div>
           <div class="ship-editor" id="createShipEditor">
             <div class="ship-editor-head">
