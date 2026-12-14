@@ -38,6 +38,58 @@
 
   const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
   const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+  /*
+   * UPDATE: CHANDRA SPECIAL ACCOUNT
+   * Akun CHANDRA adalah akun USER khusus (bukan SUPERADMIN). Fitur dua arah
+   * hanya aktif untuk akun ini dan tidak mengubah akun lain.
+   */
+  const CHANDRA_USERNAME = 'CHANDRA';
+  const CHANDRA_DIRECTIONS = ['TANJUNG BALAI - HARBOUR BAY', 'HARBOUR BAY - TANJUNG BALAI'];
+  const CHANDRA_DIRECTION_LABELS = {
+    'TANJUNG BALAI - HARBOUR BAY': 'TANJUNG BALAI → HARBOUR BAY',
+    'HARBOUR BAY - TANJUNG BALAI': 'HARBOUR BAY → TANJUNG BALAI'
+  };
+  /*
+   * UPDATE: DUAL TABLE DESIGN
+   * Satu sumber warna untuk tabel dua arah (dipakai tampilan, PNG, dan PDF).
+   */
+  const DUAL_DESIGN = {
+    goldHex: '#d4a017',
+    gold: [0.831, 0.627, 0.09],
+    titleBgHex: '#062c4a',
+    titleBg: [0.024, 0.173, 0.29],
+    leftNameBgHex: '#0b74d1',
+    leftNameBg: [0.043, 0.455, 0.82],
+    rightNameBgHex: '#062c4a',
+    rightNameBg: [0.024, 0.173, 0.29],
+    timeBgHex: '#ffffff',
+    timeBg: [1, 1, 1],
+    timeTextHex: '#111111',
+    timeText: [0.067, 0.067, 0.067],
+    nameTextHex: '#ffffff',
+    nameText: [1, 1, 1]
+  };
+  function directionLabel(direction) {
+    return CHANDRA_DIRECTION_LABELS[direction] || String(direction || '');
+  }
+  /* Font standar PDF (WinAnsi) tidak memiliki glyph panah →; gunakan "-" ASCII. */
+  function pdfDirectionLabel(direction) {
+    return directionLabel(direction).replace(/\s*\u2192\s*/g, ' - ');
+  }
+  function dualText(value, fallback = '') {
+    const text = String(value || '').trim();
+    return text || fallback;
+  }
+  const COMPANY_NAME_MAX = 120;
+  const COMPANY_NAME_MAX_CHANDRA = 300;
+  const COMPANY_WHATSAPP_MAX = 24;
+  const COMPANY_WHATSAPP_MAX_CHANDRA = 60;
+  let specialAccountActive = false;
+
+  function isChandraAccount() {
+    return specialAccountActive;
+  }
   const SCHEDULE_STORAGE_KEY = 'lidoma-jadwal-kapal-v1';
   const LOGO_STORAGE_KEY = 'lidoma-logo-kapal-v1';
   const MID_LOGO_STORAGE_KEY = 'lidoma-logo-tengah-v1';
@@ -81,6 +133,8 @@
     ships: [],
     companyName: '',
     whatsapp: '',
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - WhatsApp kedua */
+    whatsapp2: '',
     instagram: '',
     day: '',
     date: '',
@@ -116,7 +170,11 @@
     removeMidLogoBtn: $('removeMidLogoBtn'),
     midLogoInput: $('midLogoInput'),
     companyNameInput: $('companyNameInput'),
+    companyNameLabel: $('companyNameLabel'),
+    companyNameTextarea: $('companyNameTextarea'),
     companyWhatsappInput: $('companyWhatsappInput'),
+    companyWhatsapp2Field: $('companyWhatsapp2Field'),
+    companyWhatsapp2Input: $('companyWhatsapp2Input'),
     companyInstagramInput: $('companyInstagramInput'),
     photoFrame: $('photoFrame'),
     photoPreview: $('photoPreview'),
@@ -132,6 +190,12 @@
     datePreview: $('datePreview'),
     dateDisplayText: $('dateDisplayText'),
     departureRows: $('departureRows'),
+    builderEntryTable: $('builderEntryTable'),
+    chandraBuilder: $('chandraBuilder'),
+    chandraLeftRows: $('chandraLeftRows'),
+    chandraRightRows: $('chandraRightRows'),
+    chandraLeftCount: $('chandraLeftCount'),
+    chandraRightCount: $('chandraRightCount'),
     selectionCount: $('selectionCount'),
     selectionTotal: $('selectionTotal'),
     groupCountBadge: $('groupCountBadge'),
@@ -152,14 +216,32 @@
     docLogo: $('docLogo'),
     docLogoFallback: $('docLogoFallback'),
     docCompanyName: $('docCompanyName'),
+    docCompanyFooter: $('docCompanyFooter'),
+    docTitle: $('docTitle'),
     docDate: $('docDate'),
+    docScheduleStandard: $('docScheduleStandard'),
+    docDual: $('docDual'),
+    docDualLeftBody: $('docDualLeftBody'),
+    docDualRightBody: $('docDualRightBody'),
     docSocial: $('docSocial'),
+    docSocialBadge: $('docSocialBadge'),
     docSocialWhatsapp: $('docSocialWhatsapp'),
     docSocialWhatsappText: $('docSocialWhatsappText'),
+    docSocialWhatsapp2: $('docSocialWhatsapp2'),
+    docSocialWhatsapp2Text: $('docSocialWhatsapp2Text'),
     docSocialInstagram: $('docSocialInstagram'),
     docSocialInstagramText: $('docSocialInstagramText'),
     docSocialDivider: $('docSocialDivider'),
+    docSocialDividerOne: $('docSocialDividerOne'),
+    docSocialTriple: $('docSocialTriple'),
+    docSocialTripleWhatsapp: $('docSocialTripleWhatsapp'),
+    docSocialTripleWhatsappText: $('docSocialTripleWhatsappText'),
+    docSocialTripleInstagram: $('docSocialTripleInstagram'),
+    docSocialTripleInstagramText: $('docSocialTripleInstagramText'),
+    docSocialTripleWhatsapp2: $('docSocialTripleWhatsapp2'),
+    docSocialTripleWhatsapp2Text: $('docSocialTripleWhatsapp2Text'),
     docWatermark: $('docWatermark'),
+    docWatermarkDual: $('docWatermarkDual'),
     docScheduleBody: $('docScheduleBody'),
     docPhotoWrap: $('docPhotoWrap'),
     docPhoto: $('docPhoto'),
@@ -213,6 +295,27 @@
     return ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][date.getDay()];
   }
 
+  /* UPDATE: sinkronisasi Hari & Tanggal (berlaku untuk semua akun). */
+  function toIsoDate(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  /*
+   * Mencari tanggal terdekat (mulai hari ini / tanggal terpilih) yang jatuh
+   * pada hari yang dipilih pengguna. Contoh: memilih Senin selalu menghasilkan
+   * tanggal hari Senin, bukan hari lain.
+   */
+  function findDateForDay(day) {
+    const dayIndex = DAYS.indexOf(day);
+    if (dayIndex < 0) return '';
+    const baseIso = parseIsoDate(state.date) ? state.date : getJakartaToday();
+    const base = parseIsoDate(baseIso);
+    if (!base) return '';
+    const targetJsDay = (dayIndex + 1) % 7; /* Senin = 1 ... Minggu = 0 */
+    const diff = (targetJsDay - base.getDay() + 7) % 7;
+    return toIsoDate(new Date(base.getFullYear(), base.getMonth(), base.getDate() + diff));
+  }
+
   /*
    * Tanggal awal mengikuti tanggal aktual zona waktu Indonesia Barat (WIB).
    * Tanggal keberangkatan tetap bebas dipilih, termasuk tanggal mendatang.
@@ -263,6 +366,8 @@
   let routeEditIndex = null;
   let routeDeleteIndex = null;
   let companySaveTimer = 0;
+  /* UPDATE: arah rute yang sedang diisi pada akun CHANDRA. */
+  let routeDialogDirection = '';
 
   function makeIcon(iconId) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -396,6 +501,7 @@
       return oldIndex >= 0 ? (previousAssignments[oldIndex] || '') : '';
     });
 
+    if (migrateChandraRoutes()) scheduleRouteServerSave();
     saveRoutesLocal();
     buildInputRows();
     applyStateToForm();
@@ -449,16 +555,25 @@
     renderDocument();
   }
 
-  function openRouteDialog(index) {
+  function openRouteDialog(index, direction = '') {
     routeEditIndex = Number.isInteger(index) && index >= 0 ? index : null;
     const group = routeEditIndex !== null ? GROUPS[routeEditIndex] : null;
+    /*
+     * UPDATE: CHANDRA SPECIAL ACCOUNT
+     * Nama rute pada akun CHANDRA adalah arah perjalanan tetap, sehingga
+     * hanya jam yang dapat diubah. Arah ditentukan oleh panel yang ditekan.
+     */
+    routeDialogDirection = isChandraAccount()
+      ? (group ? group.route : (CHANDRA_DIRECTIONS.includes(String(direction).trim().toUpperCase()) ? String(direction).trim().toUpperCase() : CHANDRA_DIRECTIONS[0]))
+      : '';
     dom.routeDialogTitle.textContent = group ? 'Edit rute' : 'Tambah rute';
     dom.routeDialogSubtitle.hidden = !group;
     dom.routeDialogSubtitle.textContent = group
       ? 'Ubah jam keberangkatan atau nama rute, lalu simpan.'
       : '';
     dom.routeTimeInput.value = group ? sanitizeTimeValue(group.time) : '';
-    dom.routeNameInput.value = group ? group.route : '';
+    dom.routeNameInput.value = group ? group.route : routeDialogDirection;
+    dom.routeNameInput.readOnly = Boolean(routeDialogDirection);
     dom.routeDialogError.hidden = true;
     dom.routeDialog.showModal();
     window.setTimeout(() => (group ? dom.routeNameInput : dom.routeTimeInput).focus(), 30);
@@ -473,7 +588,12 @@
   function handleRouteSubmit(event) {
     event.preventDefault();
     const time = normalizeDepartureTime(dom.routeTimeInput.value);
-    const route = dom.routeNameInput.value.trim().slice(0, 70);
+    /* UPDATE: pada akun CHANDRA, arah rute tetap dan tidak dapat tertukar. */
+    const route = isChandraAccount()
+      ? (routeEditIndex !== null && GROUPS[routeEditIndex]
+        ? GROUPS[routeEditIndex].route
+        : (routeDialogDirection || CHANDRA_DIRECTIONS[0]))
+      : dom.routeNameInput.value.trim().slice(0, 70);
 
     if (!time) {
       showRouteError('Jam keberangkatan wajib dipilih.', dom.routeTimeInput);
@@ -536,34 +656,162 @@
 
   /* ---------- Nama perusahaan (pengaturan per akun) ---------- */
   function updateCompanyUI() {
+    const special = isChandraAccount();
+    /* UPDATE: nama perusahaan multi-baris dipertahankan (khusus CHANDRA). */
     const companyName = String(state.companyName || '').trim();
     const whatsapp = String(state.whatsapp || '').trim();
+    const whatsapp2 = special ? String(state.whatsapp2 || '').trim() : '';
     const instagram = String(state.instagram || '').trim();
 
+    /*
+     * UPDATE: COMPANY POSITION RESTORED
+     * Nama perusahaan kembali ke posisi semula di bagian atas dokumen.
+     */
     dom.docCompanyName.textContent = companyName;
     dom.docCompanyName.hidden = !companyName;
+    if (dom.docCompanyFooter) {
+      dom.docCompanyFooter.textContent = '';
+      dom.docCompanyFooter.hidden = true;
+    }
 
+    /* Badge sosial standar (akun selain CHANDRA). */
     dom.docSocialWhatsappText.textContent = whatsapp;
     dom.docSocialWhatsapp.hidden = !whatsapp;
     dom.docSocialWhatsapp.title = whatsapp;
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - WhatsApp kedua */
+    if (dom.docSocialWhatsapp2) {
+      dom.docSocialWhatsapp2Text.textContent = whatsapp2;
+      dom.docSocialWhatsapp2.hidden = !whatsapp2;
+      dom.docSocialWhatsapp2.title = whatsapp2;
+    }
     dom.docSocialInstagramText.textContent = instagram;
     dom.docSocialInstagram.hidden = !instagram;
     dom.docSocialInstagram.title = instagram;
-    dom.docSocialDivider.hidden = !(whatsapp && instagram);
-    dom.docSocial.hidden = !(whatsapp || instagram);
+    if (dom.docSocialDividerOne) {
+      dom.docSocialDividerOne.hidden = !(whatsapp && whatsapp2);
+    }
+    dom.docSocialDivider.hidden = !((whatsapp || whatsapp2) && instagram);
+    if (dom.docSocialBadge) dom.docSocialBadge.hidden = special;
+
+    /*
+     * UPDATE: SOCIAL MEDIA LAYOUT
+     * CHANDRA memakai tiga area terpisah: WhatsApp kiri, Instagram di tengah,
+     * dan WhatsApp kanan.
+     */
+    if (dom.docSocialTriple) {
+      dom.docSocialTriple.hidden = !special;
+      dom.docSocialTripleWhatsapp.hidden = !whatsapp;
+      dom.docSocialTripleWhatsappText.textContent = whatsapp;
+      dom.docSocialTripleInstagram.hidden = !instagram;
+      dom.docSocialTripleInstagramText.textContent = instagram;
+      dom.docSocialTripleWhatsapp2.hidden = !whatsapp2;
+      dom.docSocialTripleWhatsapp2Text.textContent = whatsapp2;
+    }
+
+    dom.docSocial.hidden = !(whatsapp || whatsapp2 || instagram);
+    /* UPDATE: WHATSAPP BOX SIZE CONSISTENCY - samakan lebar kotak kiri & kanan. */
+    fitWhatsappCards();
+  }
+
+  /*
+   * UPDATE: WHATSAPP LEFT RIGHT ALIGNMENT / WHATSAPP BOX SIZE CONSISTENCY
+   * Kedua kotak WhatsApp memakai lebar yang sama, mengikuti teks terpanjang,
+   * dibatasi agar tidak terlalu memanjang. Kotak kiri menempel ke tepi kiri
+   * dan kotak kanan ke tepi kanan area dokumen.
+   */
+  function fitWhatsappCards() {
+    if (!isChandraAccount()) return;
+    const left = dom.docSocialTripleWhatsapp;
+    const right = dom.docSocialTripleWhatsapp2;
+    const center = dom.docSocialTripleInstagram;
+    const leftText = dom.docSocialTripleWhatsappText;
+    const rightText = dom.docSocialTripleWhatsapp2Text;
+    const igText = dom.docSocialTripleInstagramText;
+    if (!left || !right || !center || !leftText || !rightText || !igText) return;
+
+    const paperWidth = dom.schedulePaper && dom.schedulePaper.clientWidth
+      ? dom.schedulePaper.clientWidth
+      : 756;
+    /* Lebar isi kertas = 200mm dikurangi padding kiri/kanan 13mm. */
+    const containerWidth = Math.max(320, paperWidth - 2 * Math.round(paperWidth * 0.065));
+
+    const measureContext = document.createElement('canvas').getContext('2d');
+    const measure = (value, size) => {
+      if (!measureContext) return String(value || '').length * size * 0.58;
+      measureContext.font = `700 ${size}px Arial, Helvetica, sans-serif`;
+      return measureContext.measureText(String(value || '')).width;
+    };
+
+    const iconSize = 18;
+    const iconGap = 4;
+    const padX = 14;
+    const chromeWidth = iconSize + iconGap + padX;
+    const safety = 6;
+
+    /* UPDATE: Instagram tetap di tengah dan lebarnya mengikuti panjang tulisan. */
+    const maxIgWidth = Math.min(230, Math.round(containerWidth * 0.36));
+    let igSize = 12.5;
+    while (igSize > 9 && measure(igText.textContent, igSize) + chromeWidth + safety > maxIgWidth) {
+      igSize -= 0.5;
+    }
+    const igWidth = Math.min(
+      maxIgWidth,
+      Math.max(84, Math.ceil(measure(igText.textContent, igSize) + chromeWidth + safety))
+    );
+    center.style.width = `${igWidth}px`;
+    igText.style.fontSize = `${igSize}px`;
+
+    /*
+     * UPDATE: WHATSAPP BOX SIZE CONSISTENCY
+     * Kedua kotak WhatsApp memakai lebar yang sama dan satu baris. Lebar
+     * dibatasi oleh sisa ruang di kiri/kanan kotak Instagram.
+     */
+    const gap = 4;
+    const available = Math.max(96, (containerWidth - igWidth) / 2 - gap - 1);
+    const maxWaWidth = Math.min(260, available);
+    const longestAt = (size) => Math.max(
+      measure(leftText.textContent, size),
+      measure(rightText.textContent, size)
+    );
+    let waSize = 12.5;
+    while (waSize > 7 && longestAt(waSize) + chromeWidth + safety > maxWaWidth) {
+      waSize -= 0.5;
+    }
+    const waWidth = Math.min(
+      maxWaWidth,
+      Math.max(96, Math.ceil(longestAt(waSize) + chromeWidth + safety))
+    );
+    left.style.width = `${waWidth}px`;
+    right.style.width = `${waWidth}px`;
+    leftText.style.fontSize = `${waSize}px`;
+    rightText.style.fontSize = `${waSize}px`;
+  }
+
+  /* UPDATE: baris nama perusahaan dipertahankan untuk dokumen & unduhan. */
+  function getCompanyLines() {
+    return String(state.companyName || '')
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line, index, list) => line || (index > 0 && index < list.length - 1));
   }
 
   async function saveCompanyToServer() {
     try {
+      const payload = {
+        companyName: state.companyName,
+        whatsapp: state.whatsapp,
+        instagram: state.instagram
+      };
+      /* UPDATE: CHANDRA SPECIAL ACCOUNT - kirim WhatsApp kedua bila aktif. */
+      if (isChandraAccount()) {
+        payload.whatsapp2 = state.whatsapp2;
+      }
       const response = await fetch('/api/settings', {
         method: 'PUT',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          companyName: state.companyName,
-          whatsapp: state.whatsapp,
-          instagram: state.instagram
-        })
+        body: JSON.stringify(payload)
       });
       if (response.status === 401) {
         let detail = {};
@@ -585,15 +833,28 @@
     }, 700);
   }
 
-  function handleCompanyInput() {
-    state.companyName = dom.companyNameInput.value.slice(0, 120);
+  function handleCompanyInput(event) {
+    /* UPDATE: menerima input dari input tunggal maupun textarea CHANDRA. */
+    const source = event && event.target ? event.target : dom.companyNameInput;
+    const max = isChandraAccount() ? COMPANY_NAME_MAX_CHANDRA : COMPANY_NAME_MAX;
+    state.companyName = String(source.value || '').slice(0, max);
+    if (source !== dom.companyNameInput) dom.companyNameInput.value = state.companyName;
+    if (dom.companyNameTextarea && source !== dom.companyNameTextarea) {
+      dom.companyNameTextarea.value = state.companyName;
+    }
     updateCompanyUI();
     saveSchedule();
     scheduleCompanySave();
   }
 
   function handleSocialInput() {
-    state.whatsapp = dom.companyWhatsappInput.value.slice(0, 24);
+    /* UPDATE: CHANDRA boleh mengisi WhatsApp dengan huruf, spasi, dan tanda hubung. */
+    const special = isChandraAccount();
+    const waMax = special ? COMPANY_WHATSAPP_MAX_CHANDRA : COMPANY_WHATSAPP_MAX;
+    state.whatsapp = dom.companyWhatsappInput.value.slice(0, waMax);
+    state.whatsapp2 = special && dom.companyWhatsapp2Input
+      ? dom.companyWhatsapp2Input.value.slice(0, COMPANY_WHATSAPP_MAX_CHANDRA)
+      : '';
     state.instagram = dom.companyInstagramInput.value.slice(0, 40);
     updateCompanyUI();
     saveSchedule();
@@ -620,20 +881,27 @@
       const data = await response.json();
       if (currentUserId !== userId) return;
       const settings = (data && data.settings) || {};
+      const special = isChandraAccount();
       const companyName = typeof settings.companyName === 'string'
-        ? settings.companyName.slice(0, 120)
+        ? settings.companyName.slice(0, special ? COMPANY_NAME_MAX_CHANDRA : COMPANY_NAME_MAX)
         : '';
       const whatsapp = typeof settings.whatsapp === 'string'
-        ? settings.whatsapp.slice(0, 24)
+        ? settings.whatsapp.slice(0, special ? COMPANY_WHATSAPP_MAX_CHANDRA : COMPANY_WHATSAPP_MAX)
+        : '';
+      const whatsapp2 = special && typeof settings.whatsapp2 === 'string'
+        ? settings.whatsapp2.slice(0, COMPANY_WHATSAPP_MAX_CHANDRA)
         : '';
       const instagram = typeof settings.instagram === 'string'
         ? settings.instagram.slice(0, 40)
         : '';
       state.companyName = companyName;
       state.whatsapp = whatsapp;
+      state.whatsapp2 = whatsapp2;
       state.instagram = instagram;
       dom.companyNameInput.value = companyName;
+      if (dom.companyNameTextarea) dom.companyNameTextarea.value = companyName;
       dom.companyWhatsappInput.value = whatsapp;
+      if (dom.companyWhatsapp2Input) dom.companyWhatsapp2Input.value = whatsapp2;
       dom.companyInstagramInput.value = instagram;
       updateCompanyUI();
       saveSchedule();
@@ -707,12 +975,13 @@
   function saveSchedule() {
     try {
       const payload = {
-        version: 7,
+        version: 9,
         day: state.day,
         date: state.date,
         dateAuto: state.dateAuto,
-        companyName: String(state.companyName || '').slice(0, 120),
-        whatsapp: String(state.whatsapp || '').slice(0, 24),
+        companyName: String(state.companyName || '').slice(0, COMPANY_NAME_MAX_CHANDRA),
+        whatsapp: String(state.whatsapp || '').slice(0, COMPANY_WHATSAPP_MAX_CHANDRA),
+        whatsapp2: String(state.whatsapp2 || '').slice(0, COMPANY_WHATSAPP_MAX_CHANDRA),
         instagram: String(state.instagram || '').slice(0, 40),
         assignments: state.assignments
       };
@@ -814,7 +1083,7 @@
       const rawSchedule = localStorage.getItem(storageKeys.schedule);
       if (rawSchedule) {
         const saved = JSON.parse(rawSchedule);
-        if (saved && [1, 2, 3, 4, 5, 6, 7].includes(Number(saved.version))) {
+        if (saved && [1, 2, 3, 4, 5, 6, 7, 8, 9].includes(Number(saved.version))) {
           if (DAYS.includes(saved.day)) state.day = saved.day;
           if (Number(saved.version) >= 7) {
             state.dateAuto = saved.dateAuto === true;
@@ -822,13 +1091,26 @@
             /* Data versi lama: tanggal tersimpan dianggap pilihan manual. */
             state.dateAuto = false;
           }
-          if (parseIsoDate(saved.date)) state.date = saved.date;
-          if (!state.day && state.date) state.day = getWeekday(state.date);
+          if (parseIsoDate(saved.date)) {
+            state.date = saved.date;
+            /* UPDATE: tanggal selalu menentukan hari agar Hari & Tanggal sinkron. */
+            state.day = getWeekday(saved.date) || state.day;
+          }
           if (typeof saved.companyName === 'string') {
-            state.companyName = saved.companyName.slice(0, 120);
+            state.companyName = saved.companyName.slice(
+              0,
+              isChandraAccount() ? COMPANY_NAME_MAX_CHANDRA : COMPANY_NAME_MAX
+            );
           }
           if (typeof saved.whatsapp === 'string') {
-            state.whatsapp = saved.whatsapp.slice(0, 24);
+            state.whatsapp = saved.whatsapp.slice(
+              0,
+              isChandraAccount() ? COMPANY_WHATSAPP_MAX_CHANDRA : COMPANY_WHATSAPP_MAX
+            );
+          }
+          /* UPDATE: CHANDRA SPECIAL ACCOUNT - WhatsApp kedua */
+          if (isChandraAccount() && typeof saved.whatsapp2 === 'string') {
+            state.whatsapp2 = saved.whatsapp2.slice(0, COMPANY_WHATSAPP_MAX_CHANDRA);
           }
           if (typeof saved.instagram === 'string') {
             state.instagram = saved.instagram.slice(0, 40);
@@ -1014,9 +1296,40 @@
     routeIdCounter = 1;
   }
 
+  /* UPDATE: menyalakan/mematikan seluruh tampilan khusus akun CHANDRA. */
+  function applySpecialAccountUI() {
+    const special = isChandraAccount();
+    document.body.classList.toggle('is-chandra-account', special);
+    if (dom.schedulePaper) dom.schedulePaper.classList.toggle('is-chandra', special);
+    if (dom.chandraBuilder) dom.chandraBuilder.hidden = !special;
+    if (dom.builderEntryTable) dom.builderEntryTable.hidden = special;
+    if (dom.addRouteBtn) dom.addRouteBtn.hidden = special;
+    if (dom.companyNameInput) dom.companyNameInput.hidden = special;
+    if (dom.companyNameTextarea) dom.companyNameTextarea.hidden = !special;
+    if (dom.companyWhatsapp2Field) dom.companyWhatsapp2Field.hidden = !special;
+    if (dom.companyWhatsappInput) {
+      const max = special ? COMPANY_WHATSAPP_MAX_CHANDRA : COMPANY_WHATSAPP_MAX;
+      dom.companyWhatsappInput.maxLength = max;
+      dom.companyWhatsappInput.setAttribute('inputmode', special ? 'text' : 'tel');
+      dom.companyWhatsappInput.type = special ? 'text' : 'tel';
+    }
+    if (dom.companyWhatsapp2Input) dom.companyWhatsapp2Input.maxLength = COMPANY_WHATSAPP_MAX_CHANDRA;
+    if (dom.companyNameTextarea) dom.companyNameTextarea.maxLength = COMPANY_NAME_MAX_CHANDRA;
+    if (dom.companyNameLabel) {
+      dom.companyNameLabel.setAttribute('for', special ? 'companyNameTextarea' : 'companyNameInput');
+    }
+    if (dom.docTitle) {
+      dom.docTitle.textContent = special ? 'JADWAL KEBERANGKATAN' : 'Jadwal Keberangkatan Batam';
+    }
+    if (dom.docScheduleStandard) dom.docScheduleStandard.hidden = special;
+    if (dom.docDual) dom.docDual.hidden = !special;
+  }
+
   /* Dipanggil setelah login: muat kapal, jadwal, dan gambar milik akun tersebut. */
   function activateUser(user) {
     if (!user) return;
+    /* UPDATE: akun khusus dikenali dari username; akun lain tetap normal. */
+    specialAccountActive = String(user.username || '').trim().toUpperCase() === CHANDRA_USERNAME;
     window.clearTimeout(companySaveTimer);
     window.clearTimeout(routeSaveTimer);
     setStorageScope(user.id);
@@ -1024,6 +1337,7 @@
     state = initialState();
     state.ships = normalizeShipList(user.ships);
     loadRoutes();
+    if (migrateChandraRoutes()) saveRoutes();
     if (state.assignments.length !== GROUPS.length) {
       state.assignments = Array(GROUPS.length).fill('');
     }
@@ -1032,6 +1346,7 @@
     if (state.assignments.length !== GROUPS.length) {
       state.assignments = Array(GROUPS.length).fill('');
     }
+    applySpecialAccountUI();
     buildInputRows();
     applyStateToForm();
     updateLogoUI();
@@ -1049,12 +1364,14 @@
 
   /* Dipanggil setelah logout / masa aktif habis. */
   function deactivateUser() {
+    specialAccountActive = false;
     setStorageScope(null);
     window.clearTimeout(routeSaveTimer);
     window.clearTimeout(companySaveTimer);
     resetRouteList();
     state = initialState();
     state.assignments = Array(GROUPS.length).fill('');
+    applySpecialAccountUI();
     buildInputRows();
     applyStateToForm();
     updateLogoUI();
@@ -1083,7 +1400,16 @@
     select.disabled = ships.length === 0;
   }
 
+  /* UPDATE: pemilih tampilan input sesuai jenis akun. */
   function buildInputRows() {
+    if (isChandraAccount()) {
+      buildChandraInputRows();
+      return;
+    }
+    buildStandardInputRows();
+  }
+
+  function buildStandardInputRows() {
     const fragment = document.createDocumentFragment();
     assignmentSelects.length = 0;
 
@@ -1154,6 +1480,106 @@
     fitInputRoutes();
   }
 
+  /*
+   * UPDATE: CHANDRA SPECIAL ACCOUNT
+   * Rute CHANDRA dipisahkan menjadi dua arah tetap. Rute lama yang belum
+   * memiliki arah dipindahkan ke arah pertama agar datanya tidak hilang.
+   */
+  function migrateChandraRoutes() {
+    if (!isChandraAccount()) return false;
+    let changed = false;
+    GROUPS.forEach((group) => {
+      if (!CHANDRA_DIRECTIONS.includes(group.route)) {
+        group.route = CHANDRA_DIRECTIONS[0];
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  function chandraGroups(direction) {
+    return GROUPS
+      .map((group, index) => ({ group, index }))
+      .filter((item) => item.group.route === direction)
+      .sort((a, b) => {
+        const diff = getTimeOrder(a.group.time) - getTimeOrder(b.group.time);
+        return diff !== 0 ? diff : a.index - b.index;
+      });
+  }
+
+  function buildChandraRow({ group, index }) {
+    const row = document.createElement('div');
+    row.className = 'chandra-row';
+    row.dataset.groupIndex = String(index);
+
+    const time = document.createElement('div');
+    time.className = 'chandra-time';
+    const timeValue = document.createElement('strong');
+    timeValue.textContent = group.time;
+    const timeUnit = document.createElement('span');
+    timeUnit.textContent = 'WIB';
+    time.append(timeValue, timeUnit);
+
+    const selectWrap = document.createElement('div');
+    selectWrap.className = 'entry-select';
+    const select = document.createElement('select');
+    select.dataset.groupIndex = String(index);
+    select.setAttribute('aria-label', `Nama kapal untuk jam ${group.time} WIB`);
+    fillShipOptions(select);
+    select.value = state.assignments[index] || '';
+    select.classList.toggle('has-value', Boolean(select.value));
+    selectWrap.appendChild(select);
+
+    const actions = document.createElement('div');
+    actions.className = 'chandra-row-actions';
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'entry-action';
+    editButton.dataset.routeAction = 'edit';
+    editButton.dataset.groupIndex = String(index);
+    editButton.title = `Edit jam ${group.time}`;
+    editButton.setAttribute('aria-label', `Edit jadwal ${group.route} pada jam ${group.time}`);
+    editButton.append(makeIcon('i-edit'), document.createTextNode('Edit'));
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'entry-action is-danger';
+    deleteButton.dataset.routeAction = 'delete';
+    deleteButton.dataset.groupIndex = String(index);
+    deleteButton.title = `Hapus jadwal ${group.time}`;
+    deleteButton.setAttribute('aria-label', `Hapus jadwal ${group.route} pada jam ${group.time}`);
+    deleteButton.append(makeIcon('i-trash'), document.createTextNode('Hapus'));
+    actions.append(editButton, deleteButton);
+
+    row.append(time, selectWrap, actions);
+    assignmentSelects.push(select);
+    return row;
+  }
+
+  function buildChandraInputRows() {
+    assignmentSelects.length = 0;
+    const configs = [
+      { direction: CHANDRA_DIRECTIONS[0], container: dom.chandraLeftRows, count: dom.chandraLeftCount },
+      { direction: CHANDRA_DIRECTIONS[1], container: dom.chandraRightRows, count: dom.chandraRightCount }
+    ];
+    configs.forEach(({ direction, container, count }) => {
+      if (!container) return;
+      const items = chandraGroups(direction);
+      const fragment = document.createDocumentFragment();
+      if (!items.length) {
+        const empty = document.createElement('p');
+        empty.className = 'chandra-empty';
+        empty.textContent = 'Belum ada jadwal untuk arah ini. Tekan Tambah Rute untuk mengisi jam dan nama kapal.';
+        fragment.appendChild(empty);
+      } else {
+        items.forEach((item) => fragment.appendChild(buildChandraRow(item)));
+      }
+      container.replaceChildren(fragment);
+      if (count) count.textContent = `${items.length} JADWAL`;
+    });
+    updateRouteMeta();
+  }
+
   function updateLogoUI() {
     const hasLogo = Boolean(state.logo && state.logo !== DEFAULT_LOGO);
 
@@ -1194,9 +1620,18 @@
     if (hasMidLogo) {
       dom.docWatermark.src = state.midLogo;
       dom.docWatermark.hidden = false;
+      /* UPDATE: logo tengah juga tampil pada dokumen dua arah CHANDRA. */
+      if (dom.docWatermarkDual) {
+        dom.docWatermarkDual.src = state.midLogo;
+        dom.docWatermarkDual.hidden = false;
+      }
     } else {
       dom.docWatermark.removeAttribute('src');
       dom.docWatermark.hidden = true;
+      if (dom.docWatermarkDual) {
+        dom.docWatermarkDual.removeAttribute('src');
+        dom.docWatermarkDual.hidden = true;
+      }
     }
     if (dom.removeMidLogoBtn) dom.removeMidLogoBtn.hidden = !hasMidLogo;
   }
@@ -1298,7 +1733,9 @@
     const selected = state.assignments.filter(Boolean).length;
 
     assignmentSelects.forEach((select, index) => {
-      select.value = state.assignments[index] || '';
+      /* UPDATE: pada akun CHANDRA urutan baris mengikuti arah, bukan indeks GROUPS. */
+      const groupIndex = select.dataset.groupIndex !== undefined ? Number(select.dataset.groupIndex) : index;
+      select.value = state.assignments[groupIndex] || '';
       select.classList.toggle('has-value', Boolean(select.value));
     });
 
@@ -1308,10 +1745,17 @@
   }
 
   function applyStateToForm() {
+    /* UPDATE: hari selalu mengikuti tanggal yang tersimpan. */
+    if (state.date) {
+      const weekday = getWeekday(state.date);
+      if (weekday) state.day = weekday;
+    }
     dom.daySelect.value = state.day;
     dom.dateInput.value = state.date;
     dom.companyNameInput.value = state.companyName || '';
+    if (dom.companyNameTextarea) dom.companyNameTextarea.value = state.companyName || '';
     dom.companyWhatsappInput.value = state.whatsapp || '';
+    if (dom.companyWhatsapp2Input) dom.companyWhatsapp2Input.value = state.whatsapp2 || '';
     dom.companyInstagramInput.value = state.instagram || '';
     updateDateUI();
     updateCompanyUI();
@@ -1319,6 +1763,13 @@
   }
 
   function renderDocument() {
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - dokumen dua arah. */
+    if (isChandraAccount()) {
+      renderChandraDocument();
+      updateCompanyUI();
+      updateDateUI();
+      return;
+    }
     const fragment = document.createDocumentFragment();
 
     getDocumentRows().forEach((entry) => {
@@ -1368,6 +1819,64 @@
     updateCompanyUI();
     updateDateUI();
     fitDocumentCells();
+  }
+
+  /*
+   * UPDATE: CHANDRA SPECIAL ACCOUNT
+   * Data tabel hasil diambil dari isian masing-masing arah, bukan contoh.
+   */
+  function getChandraRows(direction) {
+    return chandraGroups(direction).map(({ group, index }) => ({
+      time: group.time,
+      ship: state.assignments[index] || ''
+    }));
+  }
+
+  function buildChandraDocRow(entry, side) {
+    /*
+     * UPDATE: CHANDRA SEPARATE SCHEDULE TABLES
+     * Setiap jam dibuat sebagai tabel kecil tersendiri, bukan baris dalam
+     * satu tabel panjang.
+     */
+    const mini = document.createElement('div');
+    mini.className = `doc-mini doc-mini--${side}`;
+    mini.setAttribute('role', 'row');
+
+    const timeCell = document.createElement('span');
+    timeCell.className = 'doc-mini-time';
+    timeCell.setAttribute('role', 'cell');
+    timeCell.textContent = entry.time;
+
+    const nameCell = document.createElement('span');
+    nameCell.className = 'doc-mini-name';
+    if (!entry.ship) nameCell.classList.add('is-empty');
+    nameCell.setAttribute('role', 'cell');
+    nameCell.textContent = entry.ship || '—';
+
+    if (side === 'left') mini.append(timeCell, nameCell);
+    else mini.append(nameCell, timeCell);
+    return mini;
+  }
+
+  function renderChandraDocument() {
+    const sides = [
+      { direction: CHANDRA_DIRECTIONS[0], body: dom.docDualLeftBody, side: 'left' },
+      { direction: CHANDRA_DIRECTIONS[1], body: dom.docDualRightBody, side: 'right' }
+    ];
+    sides.forEach(({ direction, body, side }) => {
+      if (!body) return;
+      const rows = getChandraRows(direction);
+      const fragment = document.createDocumentFragment();
+      if (!rows.length) {
+        const empty = document.createElement('p');
+        empty.className = 'doc-dual-empty';
+        empty.textContent = 'Belum ada jadwal untuk arah ini.';
+        fragment.appendChild(empty);
+      } else {
+        rows.forEach((entry) => fragment.appendChild(buildChandraDocRow(entry, side)));
+      }
+      body.replaceChildren(fragment);
+    });
   }
 
   function showView(viewName) {
@@ -1610,6 +2119,137 @@
       : (state.midLogo ? 'Logo tengah aktif' : 'Belum ada logo tengah');
   }
 
+  /*
+   * UPDATE: CENTER LOGO BACKGROUND REMOVAL
+   * Menghapus background (putih, hitam, atau warna solid lain) yang menyatu
+   * dengan pinggiran gambar. Hanya area yang terhubung ke pinggiran yang
+   * dihapus, sehingga detail dan tulisan di dalam logo tetap dipertahankan.
+   */
+  function removeBackgroundByEdgeColor(canvas, context) {
+    const width = canvas.width;
+    const height = canvas.height;
+    if (!width || !height) return;
+
+    const imageData = context.getImageData(0, 0, width, height);
+    const data = imageData.data;
+    const total = width * height;
+
+    /* Jika pinggiran sudah transparan, background sudah bersih. */
+    let borderCount = 0;
+    let transparentBorder = 0;
+    const inspectBorder = (index) => {
+      borderCount += 1;
+      if (data[index * 4 + 3] < 250) transparentBorder += 1;
+    };
+    for (let x = 0; x < width; x += 1) {
+      inspectBorder(x);
+      inspectBorder((height - 1) * width + x);
+    }
+    for (let y = 0; y < height; y += 1) {
+      inspectBorder(y * width);
+      inspectBorder(y * width + width - 1);
+    }
+    if (transparentBorder > borderCount * 0.5) return;
+
+    /* Deteksi warna background dominan dari pinggiran gambar. */
+    const buckets = new Map();
+    const sampleBorder = (index) => {
+      const offset = index * 4;
+      if (data[offset + 3] < 16) return;
+      const key = `${data[offset] >> 4},${data[offset + 1] >> 4},${data[offset + 2] >> 4}`;
+      const bucket = buckets.get(key) || { count: 0, r: 0, g: 0, b: 0 };
+      bucket.count += 1;
+      bucket.r += data[offset];
+      bucket.g += data[offset + 1];
+      bucket.b += data[offset + 2];
+      buckets.set(key, bucket);
+    };
+    for (let x = 0; x < width; x += 1) {
+      sampleBorder(x);
+      sampleBorder((height - 1) * width + x);
+    }
+    for (let y = 0; y < height; y += 1) {
+      sampleBorder(y * width);
+      sampleBorder(y * width + width - 1);
+    }
+    if (!buckets.size) return;
+
+    let dominant = null;
+    buckets.forEach((bucket) => {
+      if (!dominant || bucket.count > dominant.count) dominant = bucket;
+    });
+    const background = {
+      r: dominant.r / dominant.count,
+      g: dominant.g / dominant.count,
+      b: dominant.b / dominant.count
+    };
+
+    const distanceAt = (index) => {
+      const offset = index * 4;
+      const dr = data[offset] - background.r;
+      const dg = data[offset + 1] - background.g;
+      const db = data[offset + 2] - background.b;
+      return Math.sqrt(dr * dr + dg * dg + db * db);
+    };
+
+    /* Flood fill dari seluruh pinggiran (toleransi untuk kompresi JPEG). */
+    const threshold = 52;
+    const visited = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    let head = 0;
+    let tail = 0;
+    const enqueue = (index) => {
+      if (visited[index]) return;
+      if (data[index * 4 + 3] !== 0 && distanceAt(index) > threshold) return;
+      visited[index] = 1;
+      queue[tail] = index;
+      tail += 1;
+    };
+    for (let x = 0; x < width; x += 1) {
+      enqueue(x);
+      enqueue((height - 1) * width + x);
+    }
+    for (let y = 0; y < height; y += 1) {
+      enqueue(y * width);
+      enqueue(y * width + width - 1);
+    }
+
+    while (head < tail) {
+      const index = queue[head];
+      head += 1;
+      data[index * 4 + 3] = 0;
+      const x = index % width;
+      const y = (index - x) / width;
+      if (x > 0) enqueue(index - 1);
+      if (x < width - 1) enqueue(index + 1);
+      if (y > 0) enqueue(index - width);
+      if (y < height - 1) enqueue(index + width);
+    }
+
+    /* Haluskan tepi anti-alias agar tidak tersisa garis background kasar. */
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const index = y * width + x;
+        if (visited[index]) continue;
+        const offset = index * 4;
+        if (data[offset + 3] === 0) continue;
+        const touchesRemoved =
+          (x > 0 && visited[index - 1]) ||
+          (x < width - 1 && visited[index + 1]) ||
+          (y > 0 && visited[index - width]) ||
+          (y < height - 1 && visited[index + width]);
+        if (!touchesRemoved) continue;
+        const distance = distanceAt(index);
+        const softLimit = threshold * 1.7;
+        if (distance >= softLimit) continue;
+        const amount = Math.min(1, Math.max(0, (softLimit - distance) / (softLimit - threshold)));
+        data[offset + 3] = Math.round(data[offset + 3] * (1 - amount * 0.9));
+      }
+    }
+
+    context.putImageData(imageData, 0, 0);
+  }
+
   async function createLogoDataUrl(file, maxDimension, maxDataUrlLength) {
     const source = await readFileAsDataUrl(file);
     const image = await loadImageSource(source);
@@ -1625,12 +2265,26 @@
     if (!context) throw new Error('Canvas tidak tersedia.');
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    /* UPDATE: CENTER LOGO BACKGROUND REMOVAL - mekanisme sama seperti logo atas. */
+    removeBackgroundByEdgeColor(canvas, context);
 
-    let dataUrl = canvas.toDataURL('image/png');
-    if (dataUrl.length > maxDataUrlLength) dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    /* Selalu PNG agar transparansi tetap tersimpan. */
+    let finalCanvas = canvas;
+    let dataUrl = finalCanvas.toDataURL('image/png');
+    while (dataUrl.length > maxDataUrlLength && finalCanvas.width > 220) {
+      const smaller = document.createElement('canvas');
+      smaller.width = Math.max(1, Math.round(finalCanvas.width * 0.8));
+      smaller.height = Math.max(1, Math.round(finalCanvas.height * 0.8));
+      const smallerContext = smaller.getContext('2d');
+      if (!smallerContext) break;
+      smallerContext.imageSmoothingEnabled = true;
+      smallerContext.imageSmoothingQuality = 'high';
+      smallerContext.drawImage(finalCanvas, 0, 0, smaller.width, smaller.height);
+      finalCanvas = smaller;
+      dataUrl = finalCanvas.toDataURL('image/png');
+    }
     return dataUrl;
   }
 
@@ -1728,20 +2382,42 @@
     if (!context) throw new Error('Canvas foto tidak tersedia.');
 
     /* Kanvas dibiarkan transparan: tidak ada fill putih atau bidang warna lain. */
+    context.clearRect(0, 0, width, height);
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0, width, height);
     return canvas;
   }
 
-  function encodeTransparentPhoto(canvas) {
+  function encodeTransparentPhoto(canvas, allowLossy = false) {
+    /*
+     * UPDATE: foto dengan transparansi selalu disimpan sebagai PNG.
+     * Konversi ke WEBP/JPEG dapat menghilangkan kanal alpha di sebagian
+     * browser mobile sehingga background muncul di belakang kapal.
+     */
     const png = canvas.toDataURL('image/png');
-    if (png.length <= PHOTO_MAX_DATA_URL_LENGTH) return png;
+    if (!allowLossy || png.length <= PHOTO_MAX_DATA_URL_LENGTH) return png;
 
-    /* WEBP tetap menyimpan kanal alpha dan lebih hemat untuk foto besar. */
+    /* Foto tanpa transparansi boleh memakai WEBP yang lebih hemat. */
     const webp = canvas.toDataURL('image/webp', 0.92);
     if (/^data:image\/webp/i.test(webp) && webp.length < png.length) return webp;
     return png;
+  }
+
+  /* Deteksi cepat apakah kanvas memiliki piksel transparan. */
+  function canvasHasTransparency(canvas) {
+    const context = canvas.getContext('2d');
+    if (!context || !canvas.width || !canvas.height) return false;
+    try {
+      const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let index = 3; index < data.length; index += 4 * 8) {
+        if (data[index] < 255) return true;
+      }
+    } catch (error) {
+      /* Jika kanvas tidak dapat dibaca, anggap transparan agar aman. */
+      return true;
+    }
+    return false;
   }
 
   async function createPhotoDocumentImage(file) {
@@ -1751,11 +2427,16 @@
     const naturalHeight = image.naturalHeight || image.height;
     if (!naturalWidth || !naturalHeight) throw new Error('Dimensi foto tidak valid.');
 
-    /* Rasio asli dipertahankan penuh; tidak ada crop dan tidak ada peregangan. */
+    /*
+     * Rasio asli dipertahankan penuh; tidak ada crop dan tidak ada peregangan.
+     * UPDATE: mulai dari resolusi tinggi, lalu perkecil bertahap hanya bila
+     * data melebihi batas. Foto transparan tidak pernah dikonversi.
+     */
     let best = '';
-    for (const maxDimension of [1800, 1400, 1100]) {
+    for (const maxDimension of [1800, 1500, 1200, 1000, 820, 640]) {
       const canvas = renderPhotoCanvas(image, naturalWidth, naturalHeight, maxDimension);
-      const result = encodeTransparentPhoto(canvas);
+      const allowLossy = !canvasHasTransparency(canvas);
+      const result = encodeTransparentPhoto(canvas, allowLossy);
       if (!best || result.length < best.length) best = result;
       if (result.length <= PHOTO_MAX_DATA_URL_LENGTH) return result;
     }
@@ -1840,12 +2521,14 @@
   function resetAll() {
     const companyName = state.companyName;
     const whatsapp = state.whatsapp;
+    const whatsapp2 = state.whatsapp2;
     const instagram = state.instagram;
     const ships = state.ships;
     state = initialState();
     state.dateAuto = false;
     state.companyName = companyName;
     state.whatsapp = whatsapp;
+    state.whatsapp2 = whatsapp2;
     state.instagram = instagram;
     state.ships = ships;
     dom.logoInput.value = '';
@@ -1900,8 +2583,17 @@
   }
 
   function handleDayChange() {
+    /* UPDATE: memilih hari langsung menyesuaikan tanggal agar selalu sinkron. */
     state.day = dom.daySelect.value;
     state.dateAuto = false;
+    if (state.day) {
+      const nextDate = findDateForDay(state.day);
+      state.date = nextDate;
+      dom.dateInput.value = nextDate;
+    } else {
+      state.date = '';
+      dom.dateInput.value = '';
+    }
     updateDateUI();
     renderDocument();
     saveSchedule();
@@ -1928,6 +2620,18 @@
     dom.scheduleForm.addEventListener('submit', (event) => event.preventDefault());
     dom.departureRows.addEventListener('change', handleAssignmentChange);
     dom.departureRows.addEventListener('click', handleRouteAction);
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - interaksi pada dua panel arah. */
+    if (dom.chandraBuilder) {
+      dom.chandraBuilder.addEventListener('change', handleAssignmentChange);
+      dom.chandraBuilder.addEventListener('click', (event) => {
+        const addButton = event.target.closest('[data-chandra-add]');
+        if (addButton) {
+          openRouteDialog(-1, addButton.dataset.chandraAdd);
+          return;
+        }
+        handleRouteAction(event);
+      });
+    }
     dom.addRouteBtn.addEventListener('click', () => openRouteDialog(-1));
     dom.routeForm.addEventListener('submit', handleRouteSubmit);
     dom.cancelRouteBtn.addEventListener('click', () => dom.routeDialog.close());
@@ -1937,7 +2641,9 @@
     });
     dom.confirmDeleteRouteBtn.addEventListener('click', handleDeleteRoute);
     dom.companyNameInput.addEventListener('input', handleCompanyInput);
+    if (dom.companyNameTextarea) dom.companyNameTextarea.addEventListener('input', handleCompanyInput);
     dom.companyWhatsappInput.addEventListener('input', handleSocialInput);
+    if (dom.companyWhatsapp2Input) dom.companyWhatsapp2Input.addEventListener('input', handleSocialInput);
     dom.companyInstagramInput.addEventListener('input', handleSocialInput);
     dom.daySelect.addEventListener('change', handleDayChange);
     dom.dateInput.addEventListener('input', handleDateChange);
@@ -1985,10 +2691,7 @@
 
     dom.backToInputBtn.addEventListener('click', () => showView('input'));
 
-    dom.printBtn.addEventListener('click', () => {
-      renderDocument();
-      window.print();
-    });
+    dom.printBtn.addEventListener('click', printScheduleDocument);
 
     dom.pngBtn.addEventListener('click', downloadImage);
     dom.pdfBtn.addEventListener('click', downloadPdf);
@@ -2023,6 +2726,7 @@
     loadRoutes();
     const restored = loadSavedState();
     applyAutomaticDate();
+    applySpecialAccountUI();
     buildInputRows();
     applyStateToForm();
     updateLogoUI();
@@ -2384,8 +3088,8 @@
 
     const logoTop = 30;
     const logoBottom = logo ? logoTop + logoHeight : logoTop;
-    const companyBaseline = logoBottom + (logo ? 15 : 20);
-    const ruleTop = companyBaseline + 8;
+    /* UPDATE: COMPANY POSITION - nama perusahaan dipindah ke bawah tabel. */
+    const ruleTop = logoBottom + (logo ? 9 : 14);
     const titleBaseline = ruleTop + 24;
     const dateBaseline = titleBaseline + 15;
     const tableTop = dateBaseline + 17;
@@ -2402,16 +3106,26 @@
       photoWidth = photo.width * scale;
       photoHeight = photo.height * scale;
     }
-    const photoTop = tableBottom + Math.max(8, Math.round(contentWidth * 0.012));
+
+    const companyLines = getCompanyLines();
+    const companyLineHeight = 10;
+    const companyPadY = 4;
+    const companyFooterHeight = companyLines.length
+      ? companyLines.length * companyLineHeight + companyPadY * 2
+      : 0;
+    const companyFooterTop = tableBottom + 6;
+    const photoTop = companyFooterTop + companyFooterHeight + Math.max(6, Math.round(contentWidth * 0.008));
 
     /* Penutup dokumen: TERIMA KASIH dan sosial media. */
     const hasSocial = Boolean(String(state.whatsapp || '').trim() || String(state.instagram || '').trim());
-    const contentBottom = photoWidth ? photoTop + photoHeight : tableBottom;
-    const closingGap = Math.max(10, Math.round(contentWidth * 0.014));
+    const contentBottom = photoWidth ? photoTop + photoHeight : companyFooterTop + companyFooterHeight;
+    /* UPDATE: PRINT AND DOWNLOAD CONSISTENCY - penutup lebih dekat ke konten. */
+    const closingGap = 4;
     const thanksSize = 11;
     const thanksBaseline = contentBottom + closingGap + thanksSize;
-    const socialHeight = 18;
-    const socialTop = thanksBaseline + 9;
+    /* UPDATE: tinggi badge sosial mengikuti tulisan yang diperbesar. */
+    const socialHeight = 22;
+    const socialTop = thanksBaseline + 4;
     const closingBottom = hasSocial ? socialTop + socialHeight : thanksBaseline;
     const pageHeight = closingBottom + Math.max(10, Math.round(contentWidth * 0.01));
 
@@ -2431,7 +3145,6 @@
       logoWidth,
       logoHeight,
       logoTop,
-      companyBaseline,
       ruleTop,
       titleBaseline,
       dateBaseline,
@@ -2439,6 +3152,11 @@
       headerHeight,
       rowHeight,
       tableBottom,
+      companyLines,
+      companyLineHeight,
+      companyPadY,
+      companyFooterTop,
+      companyFooterHeight,
       photoWidth,
       photoHeight,
       photoTop,
@@ -2471,7 +3189,11 @@
       logoWidth,
       logoHeight,
       logoTop,
-      companyBaseline,
+      companyLines,
+      companyLineHeight,
+      companyPadY,
+      companyFooterTop,
+      companyFooterHeight,
       ruleTop,
       titleBaseline,
       dateBaseline,
@@ -2593,15 +3315,7 @@
       add(`${pdfNumber(logoWidth)} 0 0 ${pdfNumber(logoHeight)} ${pdfNumber(drawX)} ${pdfNumber(pageHeight - logoTop - logoHeight)} cm\n/ImLogo Do\nQ`);
     }
 
-    const companyName = String(state.companyName || '').trim();
-    if (companyName) {
-      addText(companyName, pageWidth / 2, companyBaseline, {
-        size: fitPdfFontSize(companyName, 10.2, true, contentWidth),
-        bold: true,
-        color: colors.company,
-        align: 'center'
-      });
-    }
+    /* UPDATE: COMPANY POSITION - identitas perusahaan digambar di bawah tabel. */
 
     addRect(margin, ruleTop, contentWidth, 1.9, colors.black);
 
@@ -2763,6 +3477,21 @@
 
     addRoundRect(margin, tableTop, contentWidth, tableHeight, 5, colors.line, { fill: false, lineWidth: 0.8 });
 
+    /* UPDATE: COMPANY POSITION - area nama perusahaan di bawah tabel. */
+    if (companyLines.length) {
+      addRoundRect(margin, companyFooterTop, contentWidth, companyFooterHeight, 4, [1, 1, 1], {});
+      add(`q\n${colorCommand(DUAL_DESIGN.gold)} RG\n1.4 w\n${pdfNumber(margin)} ${pdfNumber(pageHeight - companyFooterTop)} m\n${pdfNumber(margin + contentWidth)} ${pdfNumber(pageHeight - companyFooterTop)} l\nS\nQ`);
+      companyLines.forEach((line, index) => {
+        if (!line) return;
+        addText(line, pageWidth / 2, companyFooterTop + companyPadY + 7 + index * companyLineHeight, {
+          size: fitPdfFontSize(line, 9.4, true, contentWidth - 14),
+          bold: true,
+          color: colors.company,
+          align: 'center'
+        });
+      });
+    }
+
     /* Foto kapal di bawah tabel: utuh, terpusat, dan menyisakan margin dalam */
     if (photo && photoWidth && photoHeight) {
       const photoX = (pageWidth - photoWidth) / 2;
@@ -2833,20 +3562,33 @@
     const whatsapp = String(state.whatsapp || '').trim();
     const instagram = String(state.instagram || '').trim();
     if (hasSocial) {
-      const socialFontSize = 8;
-      const socialPadX = 6;
-      const socialIconSize = 7.5;
-      const socialIconGap = 3;
-      const socialGap = 7;
+      /* UPDATE: tulisan WhatsApp & Instagram diperbesar (semua akun). */
+      let socialFontSize = 9.5;
+      let socialPadX = 7;
+      let socialIconSize = 9;
+      let socialIconGap = 3.5;
+      const socialGap = 8;
       const dividerWidth = 0.5;
       const badgeHeight = socialHeight;
-      const whatsappTextWidth = whatsapp ? measurePdfText(whatsapp, socialFontSize, true) : 0;
-      const instagramTextWidth = instagram ? measurePdfText(instagram, socialFontSize, true) : 0;
-      const whatsappWidth = whatsapp ? whatsappTextWidth + socialIconSize + socialIconGap : 0;
-      const instagramWidth = instagram ? instagramTextWidth + socialIconSize + socialIconGap : 0;
-      const itemsWidth = whatsappWidth + instagramWidth
-        + (whatsapp && instagram ? socialGap * 2 + dividerWidth : 0);
-      const badgeWidth = itemsWidth + socialPadX * 2;
+      let whatsappTextWidth = 0;
+      let instagramTextWidth = 0;
+      let whatsappWidth = 0;
+      let instagramWidth = 0;
+      let badgeWidth = 0;
+      do {
+        whatsappTextWidth = whatsapp ? measurePdfText(whatsapp, socialFontSize, true) : 0;
+        instagramTextWidth = instagram ? measurePdfText(instagram, socialFontSize, true) : 0;
+        whatsappWidth = whatsapp ? whatsappTextWidth + socialIconSize + socialIconGap : 0;
+        instagramWidth = instagram ? instagramTextWidth + socialIconSize + socialIconGap : 0;
+        const itemsWidth = whatsappWidth + instagramWidth
+          + (whatsapp && instagram ? socialGap * 2 + dividerWidth : 0);
+        badgeWidth = itemsWidth + socialPadX * 2;
+        if (badgeWidth <= pageWidth - 12 || socialFontSize <= 6.5) break;
+        socialFontSize -= 0.5;
+        socialIconSize = Math.max(6, socialIconSize - 0.5);
+        socialIconGap = Math.max(2, socialIconGap - 0.25);
+        socialPadX = Math.max(4, socialPadX - 0.5);
+      } while (true);
       const badgeX = (pageWidth - badgeWidth) / 2;
       const centerY = socialTop + badgeHeight / 2;
       const white = [1, 1, 1];
@@ -2905,9 +3647,502 @@
     return commands.join('\n');
   }
 
+  /*
+   * UPDATE: CHANDRA SPECIAL ACCOUNT
+   * Tata letak PDF dua arah: dua tabel berdampingan dengan judul rute masing-masing.
+   */
+  function getChandraPdfLayout(logo, photo) {
+    const margin = 40;
+    const headerFontSize = 8.5;
+    const timeFontSize = 10;
+    const timeUnitSize = 6.8;
+    const nameFontSize = 9.5;
+    const rowsLeft = getChandraRows(CHANDRA_DIRECTIONS[0]);
+    const rowsRight = getChandraRows(CHANDRA_DIRECTIONS[1]);
+    const rowCount = Math.max(rowsLeft.length, rowsRight.length, 1);
+
+    const timeWidth = Math.max(
+      measurePdfText('JAM', headerFontSize, true) + 14,
+      measurePdfText('00.00', timeFontSize, true) + 14
+    );
+    const nameWidth = Math.ceil(Math.max(
+      measurePdfText('KAPAL', headerFontSize, true),
+      ...rowsLeft.map((row) => measurePdfText(row.ship || '—', nameFontSize, true)),
+      ...rowsRight.map((row) => measurePdfText(row.ship || '—', nameFontSize, true)),
+      ...state.ships.map((name) => measurePdfText(name, nameFontSize, true))
+    ) + 16);
+    const colWidth = timeWidth + nameWidth;
+    const gap = 24;
+    const contentWidth = colWidth * 2 + gap;
+    const pageWidth = contentWidth + margin * 2;
+
+    let logoWidth = 0;
+    let logoHeight = 0;
+    if (logo) {
+      const maxLogoWidth = contentWidth * 0.24;
+      const maxLogoHeight = contentWidth * 0.122;
+      const scale = Math.min(maxLogoWidth / logo.width, maxLogoHeight / logo.height);
+      logoWidth = logo.width * scale;
+      logoHeight = logo.height * scale;
+    }
+
+    /* UPDATE: COMPANY POSITION - nama perusahaan di bawah tabel. */
+    const companyLines = getCompanyLines();
+    const companyLineHeight = 10;
+    const companyPadY = 4;
+    const logoTop = 28;
+    const logoBottom = logo ? logoTop + logoHeight : logoTop;
+    const ruleTop = logoBottom + (logo ? 9 : 14);
+    const titleBaseline = ruleTop + 22;
+    const dateBaseline = titleBaseline + 14;
+    const tableTop = dateBaseline + 15;
+    const titleHeight = 18;
+    const tableHeaderHeight = 16;
+    const rowHeight = 18;
+    const tableHeight = titleHeight + tableHeaderHeight + rowCount * rowHeight;
+    const tableBottom = tableTop + tableHeight;
+
+    let photoWidth = 0;
+    let photoHeight = 0;
+    if (photo && photo.width && photo.height) {
+      const maxPhotoWidth = contentWidth * 0.86;
+      const maxPhotoHeight = contentWidth * 0.48;
+      const scale = Math.min(maxPhotoWidth / photo.width, maxPhotoHeight / photo.height);
+      photoWidth = photo.width * scale;
+      photoHeight = photo.height * scale;
+    }
+    const companyFooterHeight = companyLines.length
+      ? companyLines.length * companyLineHeight + companyPadY * 2
+      : 0;
+    const companyFooterTop = tableBottom + 6;
+    const photoTop = companyFooterTop + companyFooterHeight + 8;
+
+    const thanksSize = 11;
+    const contentBottom = photoWidth ? photoTop + photoHeight : companyFooterTop + companyFooterHeight;
+    /* UPDATE: PRINT AND DOWNLOAD CONSISTENCY - penutup lebih dekat ke konten. */
+    const thanksBaseline = contentBottom + 4 + thanksSize;
+
+    const whatsapp = String(state.whatsapp || '').trim();
+    const whatsapp2 = String(state.whatsapp2 || '').trim();
+    const instagram = String(state.instagram || '').trim();
+    const cab = String(state.cab || '').trim();
+    const hasSocial = Boolean(whatsapp || whatsapp2 || instagram || cab);
+    const socialHeight = 26;
+    const socialTop = thanksBaseline + 4;
+    const closingBottom = hasSocial ? socialTop + socialHeight : thanksBaseline;
+    const pageHeight = closingBottom + 12;
+
+    return {
+      margin,
+      pageWidth,
+      pageHeight,
+      contentWidth,
+      headerFontSize,
+      timeFontSize,
+      timeUnitSize,
+      nameFontSize,
+      timeWidth,
+      nameWidth,
+      colWidth,
+      gap,
+      logoWidth,
+      logoHeight,
+      logoTop,
+      companyLines,
+      companyLineHeight,
+      companyPadY,
+      companyFooterTop,
+      companyFooterHeight,
+      ruleTop,
+      titleBaseline,
+      dateBaseline,
+      tableTop,
+      titleHeight,
+      tableHeaderHeight,
+      rowHeight,
+      tableHeight,
+      tableBottom,
+      photoWidth,
+      photoHeight,
+      photoTop,
+      thanksSize,
+      thanksBaseline,
+      whatsapp,
+      whatsapp2,
+      instagram,
+      cab,
+      hasSocial,
+      socialHeight,
+      socialTop,
+      rowCount
+    };
+  }
+
+  function buildChandraPdfContent(assets, layout) {
+    const logo = assets.logo;
+    const photo = assets.photo;
+    const watermark = assets.watermark;
+    const {
+      margin,
+      pageWidth,
+      pageHeight,
+      contentWidth,
+      headerFontSize,
+      timeFontSize,
+      timeUnitSize,
+      nameFontSize,
+      timeWidth,
+      colWidth,
+      gap,
+      logoWidth,
+      logoHeight,
+      logoTop,
+      companyLines,
+      companyLineHeight,
+      companyPadY,
+      companyFooterTop,
+      companyFooterHeight,
+      ruleTop,
+      titleBaseline,
+      dateBaseline,
+      tableTop,
+      titleHeight,
+      tableHeaderHeight,
+      rowHeight,
+      tableHeight,
+      photoWidth,
+      photoHeight,
+      photoTop,
+      thanksSize,
+      thanksBaseline,
+      whatsapp,
+      whatsapp2,
+      instagram,
+      cab,
+      hasSocial,
+      socialHeight,
+      socialTop,
+      rowCount
+    } = layout;
+
+    const commands = [];
+    const colors = {
+      background: [0.906, 0.941, 0.996],
+      red: [0.8431, 0.098, 0.1255],
+      navy: [0.024, 0.173, 0.29],
+      headerBg: [0.024, 0.173, 0.29],
+      headerBgLight: [0.039, 0.231, 0.369],
+      black: [0.067, 0.067, 0.067],
+      company: [0.031, 0.184, 0.322],
+      ink: [0.11, 0.16, 0.2],
+      white: [1, 1, 1],
+      timeText: [0.541, 0.063, 0.086],
+      empty: [0.55, 0.6, 0.64],
+      line: [0.85, 0.898, 0.945]
+    };
+    const colorCommand = (color) => color.map(pdfNumber).join(' ');
+    const add = (command) => commands.push(command);
+    const addText = (value, x, baselineTop, options = {}) => {
+      const { size = 10, bold = false, italic = false, color = colors.ink, align = 'left' } = options;
+      const text = String(value);
+      const width = measurePdfText(text, size, bold, italic);
+      let drawX = x;
+      if (align === 'center') drawX -= width / 2;
+      if (align === 'right') drawX -= width;
+      const fontName = italic ? 'F3' : (bold ? 'F2' : 'F1');
+      add(`BT\n/${fontName} ${pdfNumber(size)} Tf\n${colorCommand(color)} rg\n1 0 0 1 ${pdfNumber(drawX)} ${pdfNumber(pageHeight - baselineTop)} Tm\n(${escapePdfText(text)}) Tj\nET`);
+    };
+    const addRect = (x, top, width, height, color) => {
+      add(`${colorCommand(color)} rg\n${pdfNumber(x)} ${pdfNumber(pageHeight - top - height)} ${pdfNumber(width)} ${pdfNumber(height)} re\nf`);
+    };
+    const roundRectPath = (x, top, width, height, radius) => {
+      const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+      const yTop = pageHeight - top;
+      const yBottom = yTop - height;
+      const xLeft = x;
+      const xRight = x + width;
+      const k = 0.5522847498 * r;
+      return [
+        `${pdfNumber(xLeft + r)} ${pdfNumber(yBottom)} m`,
+        `${pdfNumber(xRight - r)} ${pdfNumber(yBottom)} l`,
+        `${pdfNumber(xRight - r + k)} ${pdfNumber(yBottom)} ${pdfNumber(xRight)} ${pdfNumber(yBottom + r - k)} ${pdfNumber(xRight)} ${pdfNumber(yBottom + r)} c`,
+        `${pdfNumber(xRight)} ${pdfNumber(yTop - r)} l`,
+        `${pdfNumber(xRight)} ${pdfNumber(yTop - r + k)} ${pdfNumber(xRight - r + k)} ${pdfNumber(yTop)} ${pdfNumber(xRight - r)} ${pdfNumber(yTop)} c`,
+        `${pdfNumber(xLeft + r)} ${pdfNumber(yTop)} l`,
+        `${pdfNumber(xLeft + r - k)} ${pdfNumber(yTop)} ${pdfNumber(xLeft)} ${pdfNumber(yTop - r + k)} ${pdfNumber(xLeft)} ${pdfNumber(yTop - r)} c`,
+        `${pdfNumber(xLeft)} ${pdfNumber(yBottom + r)} l`,
+        `${pdfNumber(xLeft)} ${pdfNumber(yBottom + r - k)} ${pdfNumber(xLeft + r - k)} ${pdfNumber(yBottom)} ${pdfNumber(xLeft + r)} ${pdfNumber(yBottom)} c`,
+        'h'
+      ].join('\n');
+    };
+    const addRoundRect = (x, top, width, height, radius, color, options = {}) => {
+      const { fill = true, lineWidth = 0.5 } = options;
+      const path = roundRectPath(x, top, width, height, radius);
+      add(`q\n${colorCommand(color)} ${fill ? 'rg' : 'RG'}\n${fill ? '' : `${pdfNumber(lineWidth)} w\n`}${path}\n${fill ? 'f' : 'S'}\nQ`);
+    };
+    const addCircle = (cx, topY, radius, color, options = {}) => {
+      const { fill = true, lineWidth = 0.4 } = options;
+      const y = pageHeight - topY;
+      const c = 0.5522847498 * radius;
+      const path = [
+        `${pdfNumber(cx + radius)} ${pdfNumber(y)} m`,
+        `${pdfNumber(cx + radius)} ${pdfNumber(y + c)} ${pdfNumber(cx + c)} ${pdfNumber(y + radius)} ${pdfNumber(cx)} ${pdfNumber(y + radius)} c`,
+        `${pdfNumber(cx - c)} ${pdfNumber(y + radius)} ${pdfNumber(cx - radius)} ${pdfNumber(y + c)} ${pdfNumber(cx - radius)} ${pdfNumber(y)} c`,
+        `${pdfNumber(cx - radius)} ${pdfNumber(y - c)} ${pdfNumber(cx - c)} ${pdfNumber(y - radius)} ${pdfNumber(cx)} ${pdfNumber(y - radius)} c`,
+        `${pdfNumber(cx + c)} ${pdfNumber(y - radius)} ${pdfNumber(cx + radius)} ${pdfNumber(y - c)} ${pdfNumber(cx + radius)} ${pdfNumber(y)} c`,
+        'h'
+      ].join('\n');
+      add(`q\n${colorCommand(color)} ${fill ? 'rg' : 'RG'}\n${fill ? '' : `${pdfNumber(lineWidth)} w\n`}${path}\n${fill ? 'f' : 'S'}\nQ`);
+    };
+
+    /* Latar kertas. */
+    addRect(0, 0, pageWidth, pageHeight, colors.background);
+
+    /* Logo dan identitas perusahaan (multi-baris). */
+    if (logo && logoWidth && logoHeight) {
+      const drawX = (pageWidth - logoWidth) / 2;
+      add(`q\n${pdfNumber(logoWidth)} 0 0 ${pdfNumber(logoHeight)} ${pdfNumber(drawX)} ${pdfNumber(pageHeight - logoTop - logoHeight)} cm\n/ImLogo Do\nQ`);
+    }
+    /* UPDATE: COMPANY POSITION - nama perusahaan digambar di bawah tabel. */
+    addRect(margin, ruleTop, contentWidth, 1.9, colors.black);
+
+    /* Judul khusus CHANDRA: JADWAL KEBERANGKATAN. */
+    addText('JADWAL KEBERANGKATAN', pageWidth / 2, titleBaseline, {
+      size: 19,
+      bold: true,
+      color: colors.red,
+      align: 'center'
+    });
+
+    const dateLabel = getDocumentDateLabel() || 'HARI DAN TANGGAL BELUM DIATUR';
+    const dateSize = 9.5;
+    const dateTextWidth = measurePdfText(dateLabel, dateSize, true);
+    const datePadX = 8;
+    const datePadY = 3.4;
+    const dateBadgeWidth = dateTextWidth + datePadX * 2;
+    const dateBadgeHeight = dateSize + datePadY * 2;
+    const dateBadgeX = (pageWidth - dateBadgeWidth) / 2;
+    const dateBadgeTop = dateBaseline - dateSize * 0.8 - datePadY;
+    addRoundRect(dateBadgeX, dateBadgeTop, dateBadgeWidth, dateBadgeHeight, dateBadgeHeight / 2, [0.985, 0.995, 1]);
+    addRoundRect(dateBadgeX, dateBadgeTop, dateBadgeWidth, dateBadgeHeight, dateBadgeHeight / 2, [0.74, 0.82, 0.89], { fill: false, lineWidth: 0.5 });
+    addText(dateLabel, pageWidth / 2, dateBaseline, {
+      size: dateSize,
+      bold: true,
+      color: colors.navy,
+      align: 'center'
+    });
+
+    /* Dua tabel berdampingan. */
+    const drawTable = (x, rows, direction, isRight) => {
+      /* UPDATE: DUAL TABLE DESIGN - judul dengan format panah dan garis emas. */
+      addRect(x, tableTop, colWidth, titleHeight, DUAL_DESIGN.titleBg);
+      addRect(x, tableTop + titleHeight - 2, colWidth, 2, DUAL_DESIGN.gold);
+      const directionText = pdfDirectionLabel(direction);
+      addText(directionText, x + colWidth / 2, tableTop + titleHeight / 2 + 3, {
+        size: fitPdfFontSize(directionText, 8.6, true, colWidth - 10),
+        bold: true,
+        color: colors.white,
+        align: 'center'
+      });
+
+      /* Warna kolom: kiri Jam putih + Kapal biru; kanan Kapal navy + Jam putih. */
+      const headerTop = tableTop + titleHeight;
+      const headerBaseline = headerTop + tableHeaderHeight / 2 + 2.8;
+      if (isRight) {
+        addRect(x, headerTop, colWidth - timeWidth, tableHeaderHeight, DUAL_DESIGN.rightNameBg);
+        addRect(x + colWidth - timeWidth, headerTop, timeWidth, tableHeaderHeight, DUAL_DESIGN.timeBg);
+        addText('KAPAL', x + (colWidth - timeWidth) / 2, headerBaseline, { size: headerFontSize, bold: true, color: DUAL_DESIGN.nameText, align: 'center' });
+        addText('JAM', x + colWidth - timeWidth / 2, headerBaseline, { size: headerFontSize, bold: true, color: DUAL_DESIGN.timeText, align: 'center' });
+      } else {
+        addRect(x, headerTop, timeWidth, tableHeaderHeight, DUAL_DESIGN.timeBg);
+        addRect(x + timeWidth, headerTop, colWidth - timeWidth, tableHeaderHeight, DUAL_DESIGN.leftNameBg);
+        addText('JAM', x + timeWidth / 2, headerBaseline, { size: headerFontSize, bold: true, color: DUAL_DESIGN.timeText, align: 'center' });
+        addText('KAPAL', x + timeWidth + (colWidth - timeWidth) / 2, headerBaseline, { size: headerFontSize, bold: true, color: DUAL_DESIGN.nameText, align: 'center' });
+      }
+
+      for (let index = 0; index < rowCount; index += 1) {
+        const rowTop = tableTop + titleHeight + tableHeaderHeight + index * rowHeight;
+        const rowCenter = rowTop + rowHeight / 2;
+        const entry = rows[index];
+        if (isRight) {
+          addRect(x, rowTop, colWidth - timeWidth, rowHeight, DUAL_DESIGN.rightNameBg);
+          addRect(x + colWidth - timeWidth, rowTop, timeWidth, rowHeight, DUAL_DESIGN.timeBg);
+        } else {
+          addRect(x, rowTop, timeWidth, rowHeight, DUAL_DESIGN.timeBg);
+          addRect(x + timeWidth, rowTop, colWidth - timeWidth, rowHeight, DUAL_DESIGN.leftNameBg);
+        }
+        if (index > 0) add(`q\n${colorCommand(DUAL_DESIGN.gold)} RG\n0.5 w\n${pdfNumber(x)} ${pdfNumber(pageHeight - rowTop)} m\n${pdfNumber(x + colWidth)} ${pdfNumber(pageHeight - rowTop)} l\nS\nQ`);
+        const splitX = isRight ? x + colWidth - timeWidth : x + timeWidth;
+        add(`q\n${colorCommand(DUAL_DESIGN.gold)} RG\n0.5 w\n${pdfNumber(splitX)} ${pdfNumber(pageHeight - rowTop)} m\n${pdfNumber(splitX)} ${pdfNumber(pageHeight - rowTop - rowHeight)} l\nS\nQ`);
+
+        const time = entry ? entry.time : '--.--';
+        const ship = entry ? entry.ship : '';
+        const shipSize = fitPdfFontSize(ship || '—', nameFontSize, Boolean(ship), colWidth - timeWidth - 8);
+        addText(time, isRight ? x + colWidth - timeWidth / 2 : x + timeWidth / 2, rowCenter + 3.2, {
+          size: timeFontSize,
+          bold: true,
+          color: DUAL_DESIGN.timeText,
+          align: 'center'
+        });
+        addText(ship || '—', isRight ? x + (colWidth - timeWidth) / 2 : x + timeWidth + (colWidth - timeWidth) / 2, rowCenter + 3.1, {
+          size: shipSize,
+          bold: Boolean(ship),
+          color: DUAL_DESIGN.nameText,
+          align: 'center'
+        });
+      }
+
+      /* UPDATE: DUAL TABLE DESIGN - garis tepi emas. */
+      addRoundRect(x, tableTop, colWidth, titleHeight + tableHeaderHeight + rowCount * rowHeight, 5, DUAL_DESIGN.gold, { fill: false, lineWidth: 1.2 });
+    };
+
+    drawTable(margin, getChandraRows(CHANDRA_DIRECTIONS[0]), CHANDRA_DIRECTIONS[0], false);
+    drawTable(margin + colWidth + gap, getChandraRows(CHANDRA_DIRECTIONS[1]), CHANDRA_DIRECTIONS[1], true);
+
+    /* Watermark logo tengah (opsional). */
+    if (watermark && watermark.width && watermark.height) {
+      let wmWidth = contentWidth * 0.46;
+      let wmHeight = wmWidth * (watermark.height / watermark.width);
+      const maxWmHeight = tableHeight * 0.8;
+      if (wmHeight > maxWmHeight) {
+        wmHeight = maxWmHeight;
+        wmWidth = wmHeight * (watermark.width / watermark.height);
+      }
+      const wmX = (pageWidth - wmWidth) / 2;
+      const wmTop = tableTop + (tableHeight - wmHeight) / 2;
+      add(`q\n/GSb gs\n${pdfNumber(wmWidth)} 0 0 ${pdfNumber(wmHeight)} ${pdfNumber(wmX)} ${pdfNumber(pageHeight - wmTop - wmHeight)} cm\n/ImWatermark Do\nQ`);
+    }
+
+    /* UPDATE: COMPANY POSITION - area nama perusahaan di bawah tabel. */
+    if (companyLines.length) {
+      addRoundRect(margin, companyFooterTop, contentWidth, companyFooterHeight, 4, [1, 1, 1], {});
+      add(`q\n${colorCommand(DUAL_DESIGN.gold)} RG\n1.4 w\n${pdfNumber(margin)} ${pdfNumber(pageHeight - companyFooterTop)} m\n${pdfNumber(margin + contentWidth)} ${pdfNumber(pageHeight - companyFooterTop)} l\nS\nQ`);
+      companyLines.forEach((line, index) => {
+        if (!line) return;
+        addText(line, pageWidth / 2, companyFooterTop + companyPadY + 7 + index * companyLineHeight, {
+          size: fitPdfFontSize(line, 9.4, true, contentWidth - 14),
+          bold: true,
+          color: colors.company,
+          align: 'center'
+        });
+      });
+    }
+
+    /* Foto kapal transparan. */
+    if (photo && photoWidth && photoHeight) {
+      const photoX = (pageWidth - photoWidth) / 2;
+      add(`q\n${pdfNumber(photoWidth)} 0 0 ${pdfNumber(photoHeight)} ${pdfNumber(photoX)} ${pdfNumber(pageHeight - photoTop - photoHeight)} cm\n/ImPhoto Do\nQ`);
+    }
+
+    /* TERIMA KASIH. */
+    const thanksWidth = measurePdfText('TERIMA KASIH', thanksSize, true, true);
+    addText('TERIMA KASIH', pageWidth / 2, thanksBaseline, {
+      size: thanksSize,
+      bold: true,
+      italic: true,
+      color: colors.navy,
+      align: 'center'
+    });
+    const flourishY = thanksBaseline - thanksSize * 0.3;
+    const flourishHalf = thanksWidth / 2 + 8;
+    const addLine = (x1, top1, x2, top2, color, width = 0.6) => {
+      add(`${colorCommand(color)} RG\n${pdfNumber(width)} w\n${pdfNumber(x1)} ${pdfNumber(pageHeight - top1)} m\n${pdfNumber(x2)} ${pdfNumber(pageHeight - top2)} l\nS`);
+    };
+    const drawFlourish = (originX, direction) => {
+      addLine(originX, flourishY, originX + direction * 34, flourishY, colors.navy, 1.1);
+      addCircle(originX + direction * 39, flourishY, 1.8, colors.red);
+      addLine(originX + direction * 44, flourishY, originX + direction * 56, flourishY, colors.navy, 1.1);
+    };
+    drawFlourish(pageWidth / 2 - flourishHalf, -1);
+    drawFlourish(pageWidth / 2 + flourishHalf, 1);
+
+    /* UPDATE: SOCIAL MEDIA LAYOUT - tiga area terpisah (WA kiri, IG tengah, WA kanan). */
+    if (hasSocial) {
+      const fontSize = 8.2;
+      const iconSize = 7.5;
+      const iconGap = 3.2;
+      const padX = 6;
+      const cardGap = 5;
+      const cabSize = 6.6;
+      const centerLineWidth = Math.max(
+        measurePdfText(instagram, fontSize, true),
+        measurePdfText(cab, cabSize, true)
+      );
+      const centerWidth = Math.max(74, centerLineWidth + iconSize + iconGap + padX * 2);
+      const centerX = margin + (contentWidth - centerWidth) / 2;
+      const sideLeftWidth = Math.max(0, centerX - cardGap - margin);
+      const sideRightX = centerX + centerWidth + cardGap;
+      const sideRightWidth = Math.max(0, margin + contentWidth - sideRightX);
+      const cardCenterY = socialTop + socialHeight / 2;
+      const drawCard = (x, w) => {
+        if (w <= 0) return false;
+        addRoundRect(x, socialTop, w, socialHeight, 4, [0.024, 0.184, 0.294]);
+        addRoundRect(x, socialTop, w, socialHeight, 4, DUAL_DESIGN.gold, { fill: false, lineWidth: 0.5 });
+        return true;
+      };
+
+      /* WhatsApp kiri. */
+      if (whatsapp && drawCard(margin, sideLeftWidth)) {
+        addCircle(margin + padX + iconSize / 2, cardCenterY, iconSize / 2, [0.145, 0.827, 0.4]);
+        addCircle(margin + padX + iconSize / 2, cardCenterY, iconSize * 0.2, colors.white);
+        addText(whatsapp, margin + padX + iconSize + iconGap, cardCenterY + 2.4, {
+          size: fontSize,
+          bold: true,
+          color: colors.white
+        });
+      }
+
+      /* Instagram + keterangan di tengah. */
+      if ((instagram || cab) && drawCard(centerX, centerWidth)) {
+        const igCenterY = cab ? cardCenterY - 4 : cardCenterY;
+        if (instagram) {
+          const igTextWidth = measurePdfText(instagram, fontSize, true);
+          const lineStart = centerX + (centerWidth - (iconSize + iconGap + igTextWidth)) / 2;
+          addRoundRect(lineStart, igCenterY - iconSize / 2, iconSize, iconSize, 2, [0.784, 0.216, 0.671]);
+          addRoundRect(lineStart + iconSize * 0.2, igCenterY - iconSize * 0.3, iconSize * 0.6, iconSize * 0.6, 1.6, colors.white, { fill: false, lineWidth: 0.45 });
+          addCircle(lineStart + iconSize / 2, igCenterY, iconSize * 0.16, colors.white, { fill: false, lineWidth: 0.45 });
+          addText(instagram, lineStart + iconSize + iconGap, igCenterY + 2.4, {
+            size: fontSize,
+            bold: true,
+            color: colors.white
+          });
+        }
+        if (cab) {
+          addText(cab, centerX + centerWidth / 2, cardCenterY + 6, {
+            size: cabSize,
+            bold: true,
+            color: [0.957, 0.851, 0.643],
+            align: 'center'
+          });
+        }
+      }
+
+      /* WhatsApp kanan. */
+      if (whatsapp2 && drawCard(sideRightX, sideRightWidth)) {
+        const iconX = sideRightX + sideRightWidth - padX - iconSize;
+        addText(whatsapp2, iconX - iconGap, cardCenterY + 2.4, {
+          size: fontSize,
+          bold: true,
+          color: colors.white,
+          align: 'right'
+        });
+        addCircle(iconX + iconSize / 2, cardCenterY, iconSize / 2, [0.145, 0.827, 0.4]);
+        addCircle(iconX + iconSize / 2, cardCenterY, iconSize * 0.2, colors.white);
+      }
+    }
+
+    return commands.join('\n');
+  }
+
   function createPdfBlob(assets) {
-    const layout = getPdfLayout(assets.logo, assets.photo);
-    const content = buildPdfContent(assets, layout);
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - dokumen PDF dua arah. */
+    const chandraLayout = isChandraAccount();
+    const layout = chandraLayout
+      ? getChandraPdfLayout(assets.logo, assets.photo)
+      : getPdfLayout(assets.logo, assets.photo);
+    const content = chandraLayout
+      ? buildChandraPdfContent(assets, layout)
+      : buildPdfContent(assets, layout);
     const encoder = new TextEncoder();
     const chunks = [];
     const offsets = [];
@@ -3014,8 +4249,572 @@
     return new Blob(chunks, { type: 'application/pdf' });
   }
 
-  /* Unduh Foto PNG resolusi tinggi dengan kanvas otomatis */
+  /*
+   * UPDATE: CHANDRA SPECIAL ACCOUNT
+   * Unduhan PNG dua arah: dua tabel berdampingan dengan judul masing-masing.
+   * Data diambil dari isian tiap arah, bukan contoh.
+   */
+  async function createChandraScheduleImageBlob() {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas foto tidak tersedia.');
+
+    const font = (weight, size) => `${weight} ${size}px Arial, Helvetica, sans-serif`;
+    const measure = (value, weight, size) => {
+      context.font = font(weight, size);
+      return context.measureText(String(value)).width;
+    };
+    const fitFontSize = (value, weight, size, maxWidth, minSize) => {
+      let current = size;
+      while (current > minSize && measure(value, weight, current) > maxWidth) current -= 1;
+      return current;
+    };
+
+    const leftRows = getChandraRows(CHANDRA_DIRECTIONS[0]);
+    const rightRows = getChandraRows(CHANDRA_DIRECTIONS[1]);
+    const rowCount = Math.max(leftRows.length, rightRows.length, 1);
+
+    let logoImage = null;
+    if (state.logo) {
+      try { logoImage = await loadPdfImage(state.logo); } catch (error) { console.warn('Logo foto tidak dapat dimuat:', error); }
+    }
+    let photoImage = null;
+    if (state.photo) {
+      try { photoImage = await loadPdfImage(state.photo); } catch (error) { console.warn('Foto kapal tidak dapat dimuat:', error); }
+    }
+    /* UPDATE: logo tengah tetap tampil sebagai watermark pada dokumen dua arah. */
+    let watermarkImage = null;
+    if (state.midLogo) {
+      try { watermarkImage = await loadPdfImage(state.midLogo); } catch (error) { console.warn('Watermark tidak dapat dimuat:', error); }
+    }
+
+    const margin = 120;
+    const gap = 80;
+    const contentWidth = 2100;
+    const width = contentWidth + margin * 2;
+    const colWidth = Math.floor((contentWidth - gap) / 2);
+    const tablePad = 16;
+    const innerWidth = colWidth - tablePad * 2;
+
+    const titleHeight = 74;
+    const headerHeight = 84;
+    const rowHeight = 118;
+    const tableHeight = titleHeight + headerHeight + rowCount * rowHeight;
+
+    const titleFontSize = 88;
+    /* UPDATE: COMPANY POSITION - nama perusahaan dipindah ke bawah tabel. */
+    const companyLines = getCompanyLines();
+    const companyLineHeight = 46;
+    const companyPadY = 16;
+    const companyFooterHeight = companyLines.length
+      ? companyLines.length * companyLineHeight + companyPadY * 2
+      : 0;
+
+    const logoMaxWidth = Math.round(contentWidth * 0.24);
+    const logoMaxHeight = Math.round(contentWidth * 0.122);
+    let logoWidth = 0;
+    let logoHeight = 0;
+    if (logoImage) {
+      const naturalWidth = logoImage.naturalWidth || logoImage.width;
+      const naturalHeight = logoImage.naturalHeight || logoImage.height;
+      if (naturalWidth && naturalHeight) {
+        const scale = Math.min(logoMaxWidth / naturalWidth, logoMaxHeight / naturalHeight);
+        logoWidth = Math.max(1, Math.round(naturalWidth * scale));
+        logoHeight = Math.max(1, Math.round(naturalHeight * scale));
+      }
+    }
+
+    const logoTop = 70;
+    const ruleTop = logoTop + logoHeight + (logoImage ? 30 : 38);
+    const ruleHeight = 6;
+    const titleBaseline = ruleTop + ruleHeight + 100;
+    const dateBaseline = titleBaseline + 68;
+    const tableTop = dateBaseline + 64;
+
+    let photoWidth = 0;
+    let photoHeight = 0;
+    if (photoImage) {
+      const naturalWidth = photoImage.naturalWidth || photoImage.width;
+      const naturalHeight = photoImage.naturalHeight || photoImage.height;
+      if (naturalWidth && naturalHeight) {
+        const maxPhotoWidth = contentWidth * 0.86;
+        const maxPhotoHeight = contentWidth * 0.48;
+        const scale = Math.min(maxPhotoWidth / naturalWidth, maxPhotoHeight / naturalHeight);
+        photoWidth = Math.max(1, Math.round(naturalWidth * scale));
+        photoHeight = Math.max(1, Math.round(naturalHeight * scale));
+      }
+    }
+    const companyFooterTop = tableTop + tableHeight + 18;
+    const photoTop = companyFooterTop + companyFooterHeight + (companyFooterHeight ? 18 : 8);
+
+    const thanksFont = '700 34px "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive';
+    const thanksSize = 34;
+    /* UPDATE: PRINT AND DOWNLOAD CONSISTENCY - TERIMA KASIH lebih dekat ke foto. */
+    const thanksGap = 10;
+    const contentBottom = photoWidth ? photoTop + photoHeight : companyFooterTop + companyFooterHeight;
+    const thanksBaseline = contentBottom + thanksGap + thanksSize;
+
+    const whatsapp = String(state.whatsapp || '').trim();
+    const whatsapp2 = String(state.whatsapp2 || '').trim();
+    const instagram = String(state.instagram || '').trim();
+    const cab = String(state.cab || '').trim();
+    const hasSocial = Boolean(whatsapp || whatsapp2 || instagram || cab);
+    const socialHeight = 84;
+    const socialGap = 8;
+    const socialTop = thanksBaseline + socialGap;
+    const closingBottom = hasSocial ? socialTop + socialHeight : thanksBaseline;
+    const frameInset = Math.max(26, Math.round(contentWidth * 0.014));
+    const height = Math.ceil(closingBottom + frameInset + Math.max(38, Math.round(contentWidth * 0.016)));
+
+    canvas.width = width;
+    canvas.height = height;
+    context.textBaseline = 'alphabetic';
+    context.textAlign = 'center';
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+
+    context.fillStyle = '#e7f0fe';
+    context.fillRect(0, 0, width, height);
+
+    const drawRoundRect = (x, y, w, h, r) => {
+      const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+      context.beginPath();
+      if (typeof context.roundRect === 'function') {
+        context.roundRect(x, y, w, h, radius);
+        return;
+      }
+      context.moveTo(x + radius, y);
+      context.lineTo(x + w - radius, y);
+      context.arcTo(x + w, y, x + w, y + radius, radius);
+      context.lineTo(x + w, y + h - radius);
+      context.arcTo(x + w, y + h, x + w - radius, y + h, radius);
+      context.lineTo(x + radius, y + h);
+      context.arcTo(x, y + h, x, y + h - radius, radius);
+      context.lineTo(x, y + radius);
+      context.arcTo(x, y, x + radius, y, radius);
+      context.closePath();
+    };
+    const drawBadge = (x, y, w, h, options = {}) => {
+      const {
+        fillTop = '#ffffff',
+        fillBottom = '#eef4fa',
+        stroke = 'rgba(6, 44, 74, 0.16)',
+        shadow = true
+      } = options;
+      context.save();
+      if (shadow) {
+        context.shadowColor = 'rgba(6, 44, 74, 0.18)';
+        context.shadowBlur = 9;
+        context.shadowOffsetY = 3;
+      }
+      const fill = context.createLinearGradient(0, y, 0, y + h);
+      fill.addColorStop(0, fillTop);
+      fill.addColorStop(1, fillBottom);
+      context.fillStyle = fill;
+      drawRoundRect(x, y, w, h, h / 2);
+      context.fill();
+      context.restore();
+      context.save();
+      context.strokeStyle = stroke;
+      context.lineWidth = 2;
+      drawRoundRect(x, y, w, h, h / 2);
+      context.stroke();
+      context.restore();
+    };
+
+    /* Bingkai luar. */
+    context.save();
+    context.strokeStyle = 'rgba(10, 58, 102, 0.82)';
+    context.lineWidth = Math.max(3, Math.round(contentWidth * 0.0018));
+    drawRoundRect(frameInset, frameInset, width - frameInset * 2, height - frameInset * 2, 12);
+    context.stroke();
+    context.restore();
+
+    /* Logo, identitas perusahaan, garis, judul, dan tanggal. */
+    if (logoImage && logoWidth && logoHeight) {
+      context.drawImage(logoImage, (width - logoWidth) / 2, logoTop, logoWidth, logoHeight);
+    }
+    /* UPDATE: COMPANY POSITION - nama perusahaan tidak lagi digambar di header. */
+    context.fillStyle = '#111111';
+    context.fillRect(margin, ruleTop, contentWidth, ruleHeight);
+
+    context.fillStyle = '#d71920';
+    context.font = font(800, fitFontSize('JADWAL KEBERANGKATAN', 800, titleFontSize, contentWidth, 40));
+    context.fillText('JADWAL KEBERANGKATAN', width / 2, titleBaseline);
+
+    const dateLabel = getDocumentDateLabel() || 'HARI DAN TANGGAL BELUM DIATUR';
+    const dateFontSize = 46;
+    const dateTextWidth = measure(dateLabel, 700, dateFontSize);
+    const datePadX = 48;
+    const datePadY = 16;
+    const dateBadgeWidth = dateTextWidth + datePadX * 2;
+    const dateBadgeHeight = dateFontSize + datePadY * 2;
+    const dateBadgeX = (width - dateBadgeWidth) / 2;
+    const dateBadgeY = dateBaseline - dateFontSize * 0.35 - dateBadgeHeight / 2;
+    drawBadge(dateBadgeX, dateBadgeY, dateBadgeWidth, dateBadgeHeight, {
+      fillBottom: '#f4f9ff',
+      stroke: 'rgba(6, 44, 74, 0.22)'
+    });
+    context.fillStyle = '#062c4a';
+    context.font = font(700, dateFontSize);
+    context.fillText(dateLabel, width / 2, dateBaseline);
+
+    /* Dua tabel arah perjalanan. */
+    const drawDirectionTable = (x, rows, direction, isRight) => {
+      context.save();
+      context.shadowColor = 'rgba(6, 44, 74, 0.3)';
+      context.shadowBlur = 30;
+      context.shadowOffsetY = 14;
+      context.fillStyle = '#fcfdff';
+      drawRoundRect(x, tableTop, colWidth, tableHeight, 14);
+      context.fill();
+      context.restore();
+
+      context.save();
+      drawRoundRect(x, tableTop, colWidth, tableHeight, 14);
+      context.clip();
+
+      /* Judul rute (format panah seperti referensi). */
+      context.fillStyle = DUAL_DESIGN.titleBgHex;
+      context.fillRect(x, tableTop, colWidth, titleHeight);
+      context.fillStyle = DUAL_DESIGN.goldHex;
+      context.fillRect(x, tableTop + titleHeight - 5, colWidth, 5);
+      context.fillStyle = '#ffffff';
+      const directionText = directionLabel(direction);
+      context.font = font(800, fitFontSize(directionText, 800, 38, innerWidth - 24, 16));
+      context.fillText(directionText, x + colWidth / 2, tableTop + titleHeight / 2 + 12);
+
+      /* UPDATE: DUAL TABLE DESIGN - warna kolom sesuai arah tabel. */
+      const headerTop = tableTop + titleHeight;
+      const timeColumnWidth = Math.round(colWidth * 0.38);
+      const nameColumnWidth = colWidth - timeColumnWidth;
+      context.font = font(800, 30);
+      const headerBaseline = headerTop + headerHeight / 2 + 10;
+      if (isRight) {
+        context.fillStyle = DUAL_DESIGN.rightNameBgHex;
+        context.fillRect(x, headerTop, nameColumnWidth, headerHeight);
+        context.fillStyle = DUAL_DESIGN.timeBgHex;
+        context.fillRect(x + nameColumnWidth, headerTop, timeColumnWidth, headerHeight);
+        context.fillStyle = DUAL_DESIGN.nameTextHex;
+        context.fillText('KAPAL', x + nameColumnWidth / 2, headerBaseline);
+        context.fillStyle = DUAL_DESIGN.timeTextHex;
+        context.fillText('JAM', x + nameColumnWidth + timeColumnWidth / 2, headerBaseline);
+      } else {
+        context.fillStyle = DUAL_DESIGN.timeBgHex;
+        context.fillRect(x, headerTop, timeColumnWidth, headerHeight);
+        context.fillStyle = DUAL_DESIGN.leftNameBgHex;
+        context.fillRect(x + timeColumnWidth, headerTop, nameColumnWidth, headerHeight);
+        context.fillStyle = DUAL_DESIGN.timeTextHex;
+        context.fillText('JAM', x + timeColumnWidth / 2, headerBaseline);
+        context.fillStyle = DUAL_DESIGN.nameTextHex;
+        context.fillText('KAPAL', x + timeColumnWidth + nameColumnWidth / 2, headerBaseline);
+      }
+
+      /* Baris data; kedua tabel dibuat sama tinggi agar sejajar. */
+      for (let index = 0; index < rowCount; index += 1) {
+        const rowTop = tableTop + titleHeight + headerHeight + index * rowHeight;
+        const entry = rows[index];
+        const time = entry ? entry.time : '--.--';
+        const ship = entry ? entry.ship : '';
+        const timeSize = 32;
+        const shipSize = fitFontSize(ship || '—', 700, 28, nameColumnWidth - 20, 14);
+
+        if (isRight) {
+          context.fillStyle = DUAL_DESIGN.rightNameBgHex;
+          context.fillRect(x, rowTop, nameColumnWidth, rowHeight);
+          context.fillStyle = DUAL_DESIGN.timeBgHex;
+          context.fillRect(x + nameColumnWidth, rowTop, timeColumnWidth, rowHeight);
+        } else {
+          context.fillStyle = DUAL_DESIGN.timeBgHex;
+          context.fillRect(x, rowTop, timeColumnWidth, rowHeight);
+          context.fillStyle = DUAL_DESIGN.leftNameBgHex;
+          context.fillRect(x + timeColumnWidth, rowTop, nameColumnWidth, rowHeight);
+        }
+
+        if (index > 0) {
+          context.strokeStyle = DUAL_DESIGN.goldHex;
+          context.lineWidth = 2;
+          context.beginPath();
+          context.moveTo(x, rowTop);
+          context.lineTo(x + colWidth, rowTop);
+          context.stroke();
+        }
+        context.strokeStyle = DUAL_DESIGN.goldHex;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(x + (isRight ? nameColumnWidth : timeColumnWidth), rowTop);
+        context.lineTo(x + (isRight ? nameColumnWidth : timeColumnWidth), rowTop + rowHeight);
+        context.stroke();
+
+        const rowCenter = rowTop + rowHeight / 2;
+        context.textAlign = 'center';
+        const drawTime = (centerX) => {
+          context.fillStyle = DUAL_DESIGN.timeTextHex;
+          context.font = font(800, timeSize);
+          context.fillText(time, centerX, rowCenter + 11);
+        };
+        const drawShip = (centerX) => {
+          context.fillStyle = DUAL_DESIGN.nameTextHex;
+          context.font = font(ship ? 700 : 400, shipSize);
+          context.fillText(ship || '—', centerX, rowCenter + 10);
+        };
+
+        if (isRight) {
+          drawShip(x + nameColumnWidth / 2);
+          drawTime(x + nameColumnWidth + timeColumnWidth / 2);
+        } else {
+          drawTime(x + timeColumnWidth / 2);
+          drawShip(x + timeColumnWidth + nameColumnWidth / 2);
+        }
+      }
+      context.restore();
+
+      context.save();
+      /* UPDATE: DUAL TABLE DESIGN - garis tepi emas. */
+      context.strokeStyle = DUAL_DESIGN.goldHex;
+      context.lineWidth = 4;
+      drawRoundRect(x + 2, tableTop + 2, colWidth - 4, tableHeight - 4, 9);
+      context.stroke();
+      context.restore();
+    };
+
+    drawDirectionTable(margin, leftRows, CHANDRA_DIRECTIONS[0], false);
+    drawDirectionTable(margin + colWidth + gap, rightRows, CHANDRA_DIRECTIONS[1], true);
+
+    /* Watermark logo tengah (opsional) di belakang area tabel. */
+    if (watermarkImage) {
+      const naturalWidth = watermarkImage.naturalWidth || watermarkImage.width;
+      const naturalHeight = watermarkImage.naturalHeight || watermarkImage.height;
+      if (naturalWidth && naturalHeight) {
+        let wmWidth = contentWidth * 0.46;
+        let wmHeight = wmWidth * (naturalHeight / naturalWidth);
+        const maxWmHeight = tableHeight * 0.8;
+        if (wmHeight > maxWmHeight) {
+          wmHeight = maxWmHeight;
+          wmWidth = wmHeight * (naturalWidth / naturalHeight);
+        }
+        context.save();
+        context.globalAlpha = 0.12;
+        context.drawImage(
+          watermarkImage,
+          (width - wmWidth) / 2,
+          tableTop + (tableHeight - wmHeight) / 2,
+          wmWidth,
+          wmHeight
+        );
+        context.restore();
+      }
+    }
+
+    /*
+     * UPDATE: COMPANY POSITION
+     * Nama perusahaan pada area khusus di bawah tabel, tetap multi-baris.
+     */
+    if (companyLines.length) {
+      context.save();
+      context.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      drawRoundRect(margin, companyFooterTop, contentWidth, companyFooterHeight, 8);
+      context.fill();
+      context.strokeStyle = DUAL_DESIGN.goldHex;
+      context.lineWidth = 4;
+      context.beginPath();
+      context.moveTo(margin, companyFooterTop);
+      context.lineTo(margin + contentWidth, companyFooterTop);
+      context.stroke();
+      context.textAlign = 'center';
+      context.fillStyle = '#082f52';
+      companyLines.forEach((line, index) => {
+        if (!line) return;
+        context.font = font(800, fitFontSize(line, 800, 34, contentWidth - 40, 14));
+        context.fillText(line, width / 2, companyFooterTop + companyPadY + 28 + index * companyLineHeight);
+      });
+      context.restore();
+    }
+
+    /* Foto kapal transparan: digambar apa adanya di atas kertas. */
+    if (photoImage && photoWidth && photoHeight) {
+      context.drawImage(photoImage, (width - photoWidth) / 2, photoTop, photoWidth, photoHeight);
+    }
+
+    /* Penutup: TERIMA KASIH. */
+    context.save();
+    context.textAlign = 'center';
+    context.font = thanksFont;
+    context.fillStyle = '#0a3a66';
+    context.fillText('TERIMA KASIH', width / 2, thanksBaseline);
+    const thanksMetrics = context.measureText('TERIMA KASIH');
+    const flourishHalf = thanksMetrics.width / 2 + 26;
+    const flourishY = thanksBaseline - thanksSize * 0.32;
+    const drawFlourish = (originX, direction) => {
+      context.save();
+      context.translate(originX, flourishY);
+      context.scale(direction, 1);
+      context.strokeStyle = '#0a3a66';
+      context.lineWidth = 2.4;
+      context.lineCap = 'round';
+      context.beginPath();
+      context.moveTo(0, 0);
+      context.lineTo(76, 0);
+      context.stroke();
+      context.fillStyle = '#d71920';
+      context.beginPath();
+      context.arc(86, 0, 3, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.moveTo(96, 0);
+      context.lineTo(118, 0);
+      context.stroke();
+      context.restore();
+    };
+    drawFlourish(width / 2 - flourishHalf, -1);
+    drawFlourish(width / 2 + flourishHalf, 1);
+    context.restore();
+
+    /* UPDATE: SOCIAL MEDIA LAYOUT - tiga area terpisah pada hasil PNG. */
+    if (hasSocial) {
+      const socialFontSize = 28;
+      const socialIconSize = 30;
+      const socialIconGap = 10;
+      const socialPadX = 20;
+      const cardGap = 12;
+      const cabSize = 20;
+      const centerLineWidth = Math.max(
+        measure(instagram, 700, socialFontSize),
+        measure(cab, 800, cabSize)
+      );
+      const centerWidth = Math.max(180, centerLineWidth + socialIconSize + socialIconGap + socialPadX * 2);
+      const centerX = margin + (contentWidth - centerWidth) / 2;
+      const sideLeftWidth = Math.max(0, centerX - cardGap - margin);
+      const sideRightX = centerX + centerWidth + cardGap;
+      const sideRightWidth = Math.max(0, margin + contentWidth - sideRightX);
+      const centerY = socialTop + socialHeight / 2;
+      const drawSocialCard = (x, w, radius = 12) => {
+        if (w <= 0) return false;
+        context.save();
+        context.fillStyle = '#062f4b';
+        drawRoundRect(x, socialTop, w, socialHeight, radius);
+        context.fill();
+        context.strokeStyle = 'rgba(212, 160, 23, 0.7)';
+        context.lineWidth = 2;
+        drawRoundRect(x, socialTop, w, socialHeight, radius);
+        context.stroke();
+        context.restore();
+        return true;
+      };
+
+      const drawWhatsappLogo = (cx, cy, size) => {
+        const r = size / 2;
+        context.save();
+        context.fillStyle = '#25D366';
+        context.beginPath();
+        context.arc(cx, cy, r * 0.92, 0, Math.PI * 2);
+        context.fill();
+        context.beginPath();
+        context.moveTo(cx - r * 0.55, cy + r * 0.62);
+        context.lineTo(cx - r * 0.92, cy + r * 0.92);
+        context.lineTo(cx - r * 0.28, cy + r * 0.76);
+        context.closePath();
+        context.fill();
+        context.strokeStyle = '#ffffff';
+        context.lineWidth = Math.max(2, size * 0.11);
+        context.lineCap = 'round';
+        context.beginPath();
+        context.moveTo(cx - r * 0.3, cy - r * 0.3);
+        context.quadraticCurveTo(cx - r * 0.08, cy + r * 0.08, cx + r * 0.3, cy + r * 0.3);
+        context.stroke();
+        context.restore();
+      };
+      const drawInstagramLogo = (cx, cy, size) => {
+        const s = size;
+        context.save();
+        const gradient = context.createLinearGradient(cx - s * 0.5, cy + s * 0.5, cx + s * 0.5, cy - s * 0.5);
+        gradient.addColorStop(0, '#FFDD55');
+        gradient.addColorStop(0.32, '#FF543E');
+        gradient.addColorStop(0.68, '#C837AB');
+        gradient.addColorStop(1, '#4F5BD5');
+        context.fillStyle = gradient;
+        drawRoundRect(cx - s * 0.45, cy - s * 0.45, s * 0.9, s * 0.9, s * 0.26);
+        context.fill();
+        context.strokeStyle = '#ffffff';
+        context.lineWidth = Math.max(2, size * 0.09);
+        drawRoundRect(cx - s * 0.29, cy - s * 0.29, s * 0.58, s * 0.58, s * 0.17);
+        context.stroke();
+        context.beginPath();
+        context.arc(cx, cy, s * 0.17, 0, Math.PI * 2);
+        context.stroke();
+        context.fillStyle = '#ffffff';
+        context.beginPath();
+        context.arc(cx + s * 0.24, cy - s * 0.24, s * 0.055, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      };
+
+      /* WhatsApp kiri. */
+      if (whatsapp && drawSocialCard(margin, sideLeftWidth)) {
+        context.textAlign = 'left';
+        drawWhatsappLogo(margin + socialPadX + socialIconSize / 2, centerY, socialIconSize);
+        context.fillStyle = '#ffffff';
+        context.font = font(700, socialFontSize);
+        context.fillText(whatsapp, margin + socialPadX + socialIconSize + socialIconGap, centerY + socialFontSize * 0.35);
+      }
+      /* Instagram + keterangan di tengah. */
+      if ((instagram || cab) && drawSocialCard(centerX, centerWidth)) {
+        const lineWidth = instagram
+          ? socialIconSize + socialIconGap + measure(instagram, 700, socialFontSize)
+          : 0;
+        const lineStart = centerX + (centerWidth - lineWidth) / 2;
+        const igCenterY = cab ? centerY - 16 : centerY;
+        if (instagram) {
+          drawInstagramLogo(lineStart + socialIconSize / 2, igCenterY, socialIconSize);
+          context.textAlign = 'left';
+          context.fillStyle = '#ffffff';
+          context.font = font(700, socialFontSize);
+          context.fillText(instagram, lineStart + socialIconSize + socialIconGap, igCenterY + socialFontSize * 0.35);
+        }
+        if (cab) {
+          context.textAlign = 'center';
+          context.fillStyle = '#f4d9a4';
+          context.font = font(800, cabSize);
+          context.fillText(cab, centerX + centerWidth / 2, centerY + 32);
+        }
+      }
+      /* WhatsApp kanan. */
+      if (whatsapp2 && drawSocialCard(sideRightX, sideRightWidth)) {
+        context.textAlign = 'right';
+        context.fillStyle = '#ffffff';
+        context.font = font(700, socialFontSize);
+        context.fillText(
+          whatsapp2,
+          sideRightX + sideRightWidth - socialPadX - socialIconSize - socialIconGap,
+          centerY + socialFontSize * 0.35
+        );
+        drawWhatsappLogo(sideRightX + sideRightWidth - socialPadX - socialIconSize / 2, centerY, socialIconSize);
+      }
+    }
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Foto PNG tidak dapat dibuat.'));
+      }, 'image/png');
+    });
+  }
+
+  /* Unduh Foto PNG: render DOM adalah sumber utama, render lama sebagai cadangan. */
   async function createScheduleImageBlob() {
+    try {
+      renderDocument();
+      const canvas = await renderSchedulePaperToCanvas(RENDER_SCALE);
+      return await canvasToPngBlob(canvas);
+    } catch (error) {
+      console.error('Render DOM gagal, memakai render lama:', error);
+      return createLegacyScheduleImageBlob();
+    }
+  }
+
+  async function createLegacyScheduleImageBlob() {
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - gunakan tata letak dua arah. */
+    if (isChandraAccount()) return createChandraScheduleImageBlob();
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas foto tidak tersedia.');
@@ -3116,8 +4915,8 @@
     }
 
     const logoTop = 70;
-    const companyBaseline = logoTop + logoHeight + (logoImage ? 42 : 50);
-    const ruleTop = companyBaseline + 26;
+    /* UPDATE: COMPANY POSITION - nama perusahaan dipindah ke bawah tabel. */
+    const ruleTop = logoTop + logoHeight + (logoImage ? 28 : 36);
     const ruleHeight = 6;
     /* Beri napas antara garis, judul, tanggal, dan tabel agar komposisi tidak rapat. */
     const titleBaseline = ruleTop + ruleHeight + 100;
@@ -3128,6 +4927,14 @@
     const rowHeight = 138;
     const tableHeight = headerHeight + rows.length * rowHeight;
     const tableBottom = tableTop + tableHeight;
+
+    const companyLines = getCompanyLines();
+    const companyLineHeight = 38;
+    const companyPadY = 14;
+    const companyFooterHeight = companyLines.length
+      ? companyLines.length * companyLineHeight + companyPadY * 2
+      : 0;
+    const companyFooterTop = tableBottom + 16;
 
     let photoWidth = 0;
     let photoHeight = 0;
@@ -3142,15 +4949,16 @@
         photoHeight = Math.max(1, Math.round(naturalHeight * scale));
       }
     }
-    const photoTop = tableBottom + Math.max(18, Math.round(contentWidth * 0.012));
+    const photoTop = companyFooterTop + companyFooterHeight + Math.max(12, Math.round(contentWidth * 0.008));
 
     /* Bagian penutup: TERIMA KASIH dan badge sosial media. */
     const thanksFont = '700 34px "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive';
     const thanksSize = 34;
-    const thanksGap = Math.max(30, Math.round(contentWidth * 0.018));
-    const contentBottom = photoWidth ? photoTop + photoHeight : tableBottom;
+    /* UPDATE: PRINT AND DOWNLOAD CONSISTENCY - TERIMA KASIH lebih dekat ke foto. */
+    const thanksGap = 10;
+    const contentBottom = photoWidth ? photoTop + photoHeight : companyFooterTop + companyFooterHeight;
     const thanksBaseline = contentBottom + thanksGap + thanksSize;
-    const socialHeight = 54;
+    const socialHeight = 64;
     const socialGap = 18;
     const socialTop = thanksBaseline + socialGap;
     const hasSocial = Boolean(String(state.whatsapp || '').trim() || String(state.instagram || '').trim());
@@ -3241,13 +5049,7 @@
       context.restore();
     }
 
-    /* Identitas perusahaan (sesuai input pengguna) */
-    const companyName = String(state.companyName || '').trim();
-    if (companyName) {
-      context.fillStyle = '#082f52';
-      context.font = font(800, fitFontSize(companyName, 800, companyFontSize, contentWidth, 16));
-      context.fillText(companyName, width / 2, companyBaseline);
-    }
+    /* UPDATE: COMPANY POSITION - identitas perusahaan digambar di bawah tabel. */
 
     /* Garis pembatas hitam yang proporsional */
     context.fillStyle = '#111111';
@@ -3436,6 +5238,28 @@
     context.stroke();
     context.restore();
 
+    /* UPDATE: COMPANY POSITION - area nama perusahaan di bawah tabel. */
+    if (companyLines.length) {
+      context.save();
+      context.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      drawRoundRect(margin, companyFooterTop, contentWidth, companyFooterHeight, 8);
+      context.fill();
+      context.strokeStyle = DUAL_DESIGN.goldHex;
+      context.lineWidth = 4;
+      context.beginPath();
+      context.moveTo(margin, companyFooterTop);
+      context.lineTo(margin + contentWidth, companyFooterTop);
+      context.stroke();
+      context.textAlign = 'center';
+      context.fillStyle = '#082f52';
+      companyLines.forEach((line, index) => {
+        if (!line) return;
+        context.font = font(800, fitFontSize(line, 800, 30, contentWidth - 40, 14));
+        context.fillText(line, width / 2, companyFooterTop + companyPadY + 26 + index * companyLineHeight);
+      });
+      context.restore();
+    }
+
     /* Foto kapal di bawah tabel: utuh, terpusat, dan menyisakan margin dalam */
     if (photoImage && photoWidth && photoHeight) {
       context.drawImage(
@@ -3590,19 +5414,32 @@
     const whatsapp = String(state.whatsapp || '').trim();
     const instagram = String(state.instagram || '').trim();
     if (whatsapp || instagram) {
-      const socialFontSize = 30;
-      const socialPadX = 26;
-      const socialIconSize = 30;
-      const socialIconGap = 11;
-      const socialGapX = 17;
+      /* UPDATE: tulisan WhatsApp & Instagram diperbesar (semua akun). */
+      let socialFontSize = 36;
+      let socialIconSize = 36;
+      let socialIconGap = 12;
+      let socialPadX = 28;
+      const socialGapX = 18;
       const dividerWidth = 2;
-      const whatsappTextWidth = whatsapp ? measure(whatsapp, 700, socialFontSize) : 0;
-      const instagramTextWidth = instagram ? measure(instagram, 700, socialFontSize) : 0;
-      const whatsappWidth = whatsapp ? whatsappTextWidth + socialIconSize + socialIconGap : 0;
-      const instagramWidth = instagram ? instagramTextWidth + socialIconSize + socialIconGap : 0;
-      const itemsWidth = whatsappWidth + instagramWidth
-        + (whatsapp && instagram ? socialGapX * 2 + dividerWidth : 0);
-      const badgeWidth = itemsWidth + socialPadX * 2;
+      let whatsappTextWidth = 0;
+      let instagramTextWidth = 0;
+      let whatsappWidth = 0;
+      let instagramWidth = 0;
+      let badgeWidth = 0;
+      do {
+        whatsappTextWidth = whatsapp ? measure(whatsapp, 700, socialFontSize) : 0;
+        instagramTextWidth = instagram ? measure(instagram, 700, socialFontSize) : 0;
+        whatsappWidth = whatsapp ? whatsappTextWidth + socialIconSize + socialIconGap : 0;
+        instagramWidth = instagram ? instagramTextWidth + socialIconSize + socialIconGap : 0;
+        const itemsWidth = whatsappWidth + instagramWidth
+          + (whatsapp && instagram ? socialGapX * 2 + dividerWidth : 0);
+        badgeWidth = itemsWidth + socialPadX * 2;
+        if (badgeWidth <= contentWidth || socialFontSize <= 22) break;
+        socialFontSize -= 2;
+        socialIconSize = Math.max(20, socialIconSize - 2);
+        socialIconGap = Math.max(7, socialIconGap - 0.5);
+        socialPadX = Math.max(16, socialPadX - 1);
+      } while (true);
       const badgeX = (width - badgeWidth) / 2;
 
       drawBadge(badgeX, socialTop, badgeWidth, socialHeight, {
@@ -3648,6 +5485,482 @@
   }
 
 
+  /* ============================================================
+     UPDATE: PRINT PNG PDF LAYOUT CONSISTENCY
+     Render dokumen hasil jadwal dari DOM ke kanvas. Tampilan hasil
+     jadwal menjadi satu-satunya sumber layout untuk cetak, PNG, dan PDF.
+     ============================================================ */
+  const RENDER_SCALE = 3;
+
+  function parseGradientStops(backgroundImage) {
+    const matches = String(backgroundImage || '').match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}/gi);
+    return matches || [];
+  }
+
+  function roundRectPath(ctx, x, y, w, h, radii) {
+    const [tl, tr, br, bl] = radii;
+    const max = Math.min(w / 2, h / 2);
+    const topLeft = Math.min(tl, max);
+    const topRight = Math.min(tr, max);
+    const bottomRight = Math.min(br, max);
+    const bottomLeft = Math.min(bl, max);
+    ctx.beginPath();
+    ctx.moveTo(x + topLeft, y);
+    ctx.lineTo(x + w - topRight, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + topRight);
+    ctx.lineTo(x + w, y + h - bottomRight);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - bottomRight, y + h);
+    ctx.lineTo(x + bottomLeft, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - bottomLeft);
+    ctx.lineTo(x, y + topLeft);
+    ctx.quadraticCurveTo(x, y, x + topLeft, y);
+    ctx.closePath();
+  }
+
+  function elementRadii(style) {
+    return ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft']
+      .map((side) => parseFloat(style[`border${side}Radius`]) || 0);
+  }
+
+  function drawElementBackground(ctx, style, x, y, w, h) {
+    const backgroundColor = style.backgroundColor;
+    const backgroundImage = style.backgroundImage;
+    let fill = null;
+    if (backgroundImage && backgroundImage !== 'none' && /gradient/i.test(backgroundImage)) {
+      const stops = parseGradientStops(backgroundImage);
+      if (stops.length) {
+        const gradient = ctx.createLinearGradient(x, y, x, y + h);
+        stops.forEach((color, index) => {
+          gradient.addColorStop(stops.length === 1 ? 0 : index / (stops.length - 1), color);
+        });
+        fill = gradient;
+      }
+    }
+    if (!fill && backgroundColor && backgroundColor !== 'rgba(0, 0, 0, 0)' && backgroundColor !== 'transparent') {
+      fill = backgroundColor;
+    }
+    if (!fill) return;
+    ctx.save();
+    roundRectPath(ctx, x, y, w, h, elementRadii(style));
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawElementBorders(ctx, style, x, y, w, h) {
+    const sides = [
+      ['Top', x, y, x + w, y],
+      ['Right', x + w, y, x + w, y + h],
+      ['Bottom', x, y + h, x + w, y + h],
+      ['Left', x, y, x, y + h]
+    ];
+    sides.forEach(([side, x1, y1, x2, y2]) => {
+      const width = parseFloat(style[`border${side}Width`]) || 0;
+      const borderStyle = style[`border${side}Style`];
+      if (!width || borderStyle === 'none' || borderStyle === 'hidden') return;
+      ctx.save();
+      ctx.strokeStyle = style[`border${side}Color`];
+      ctx.lineWidth = width;
+      const inset = width / 2;
+      ctx.beginPath();
+      if (side === 'Top') {
+        ctx.moveTo(x1, y1 + inset);
+        ctx.lineTo(x2, y2 + inset);
+      } else if (side === 'Bottom') {
+        ctx.moveTo(x1, y1 - inset);
+        ctx.lineTo(x2, y2 - inset);
+      } else if (side === 'Left') {
+        ctx.moveTo(x1 + inset, y1);
+        ctx.lineTo(x2 + inset, y2);
+      } else {
+        ctx.moveTo(x1 - inset, y1);
+        ctx.lineTo(x2 - inset, y2);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const words = String(text).split(/\s+/).filter(Boolean);
+    if (!words.length) return [''];
+    const lines = [];
+    let line = '';
+    const pushLine = () => {
+      if (line) lines.push(line);
+      line = '';
+    };
+    words.forEach((word) => {
+      const candidate = line ? `${line} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+        return;
+      }
+      pushLine();
+      if (ctx.measureText(word).width <= maxWidth) {
+        line = word;
+        return;
+      }
+      /* Pecah kata yang lebih panjang dari area teks. */
+      let chunk = '';
+      Array.from(word).forEach((char) => {
+        if (chunk && ctx.measureText(chunk + char).width > maxWidth) {
+          lines.push(chunk);
+          chunk = '';
+        }
+        chunk += char;
+      });
+      line = chunk;
+    });
+    pushLine();
+    return lines.length ? lines : [''];
+  }
+
+  function drawElementText(ctx, el, style, x, y, w, h) {
+    const raw = Array.from(el.childNodes)
+      .filter((node) => node.nodeType === 3)
+      .map((node) => node.textContent)
+      .join('');
+    if (!raw.trim()) return;
+
+    let text = raw.replace(/\r/g, '');
+    if (!style.whiteSpace.startsWith('pre')) text = text.replace(/\s+/g, ' ').trim();
+    if (style.textTransform === 'uppercase') text = text.toUpperCase();
+    if (style.textTransform === 'lowercase') text = text.toLowerCase();
+
+    const fontSize = parseFloat(style.fontSize) || 10;
+    const lineHeight = parseFloat(style.lineHeight) || fontSize * 1.2;
+    const fontWeight = style.fontWeight || '400';
+    const fontStyle = style.fontStyle || 'normal';
+    const fontFamily = style.fontFamily || 'Arial, sans-serif';
+    const paddingLeft = parseFloat(style.paddingLeft) || 0;
+    const paddingRight = parseFloat(style.paddingRight) || 0;
+    const paddingTop = parseFloat(style.paddingTop) || 0;
+    const paddingBottom = parseFloat(style.paddingBottom) || 0;
+    const borderLeft = parseFloat(style.borderLeftWidth) || 0;
+    const borderRight = parseFloat(style.borderRightWidth) || 0;
+    const borderTop = parseFloat(style.borderTopWidth) || 0;
+    const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+    const contentX = x + borderLeft + paddingLeft;
+    const contentW = Math.max(1, w - borderLeft - borderRight - paddingLeft - paddingRight);
+    const contentTop = y + borderTop + paddingTop;
+    const contentH = Math.max(1, h - borderTop - borderBottom - paddingTop - paddingBottom);
+
+    ctx.save();
+    ctx.font = `${fontStyle} ${fontWeight} ${fontSize}px ${fontFamily}`;
+    if ('letterSpacing' in ctx && style.letterSpacing && style.letterSpacing !== 'normal') {
+      try { ctx.letterSpacing = style.letterSpacing; } catch (error) { /* opsional */ }
+    }
+    ctx.fillStyle = style.color;
+
+    const lines = [];
+    String(text).split('\n').forEach((part) => {
+      if (style.whiteSpace === 'nowrap' || style.whiteSpace === 'pre') lines.push(part);
+      else lines.push(...wrapCanvasText(ctx, part, contentW));
+    });
+
+    const totalHeight = lines.length * lineHeight;
+    const startCenter = contentTop + Math.max(0, (contentH - totalHeight) / 2) + lineHeight / 2;
+
+    ctx.textAlign = style.textAlign === 'center'
+      ? 'center'
+      : (style.textAlign === 'right' || style.textAlign === 'end' ? 'right' : 'left');
+    ctx.textBaseline = 'middle';
+    const textX = ctx.textAlign === 'center'
+      ? contentX + contentW / 2
+      : (ctx.textAlign === 'right' ? contentX + contentW : contentX);
+
+    if (style.overflow === 'hidden' || style.overflowX === 'hidden') {
+      roundRectPath(ctx, x, y, w, h, elementRadii(style));
+      ctx.clip();
+    }
+
+    lines.forEach((line, index) => {
+      if (!line) return;
+      ctx.fillText(line, textX, startCenter + index * lineHeight);
+    });
+    ctx.restore();
+  }
+
+  async function drawImageElement(ctx, el, x, y, w, h, style) {
+    const src = el.currentSrc || el.src;
+    if (!src) return;
+    let image;
+    try {
+      image = await loadImageSource(src);
+    } catch (error) {
+      return;
+    }
+    const naturalWidth = image.naturalWidth || image.width;
+    const naturalHeight = image.naturalHeight || image.height;
+    if (!naturalWidth || !naturalHeight) return;
+    const fit = style.objectFit || 'fill';
+    let drawW = w;
+    let drawH = h;
+    let drawX = x;
+    let drawY = y;
+    if (fit === 'contain' || fit === 'cover') {
+      const scale = fit === 'contain'
+        ? Math.min(w / naturalWidth, h / naturalHeight)
+        : Math.max(w / naturalWidth, h / naturalHeight);
+      drawW = naturalWidth * scale;
+      drawH = naturalHeight * scale;
+      drawX = x + (w - drawW) / 2;
+      drawY = y + (h - drawH) / 2;
+    }
+    ctx.drawImage(image, drawX, drawY, drawW, drawH);
+  }
+
+  function resolveSvgUses(root, documentRef) {
+    root.querySelectorAll('use').forEach((use) => {
+      const href = use.getAttribute('href') || use.getAttribute('xlink:href') || '';
+      if (!href.startsWith('#')) return;
+      const symbol = documentRef.querySelector(href);
+      if (!symbol) return;
+      const group = documentRef.createElementNS('http://www.w3.org/2000/svg', 'g');
+      Array.from(use.attributes).forEach((attribute) => {
+        if (attribute.name === 'href' || attribute.name === 'xlink:href') return;
+        group.setAttribute(attribute.name, attribute.value);
+      });
+      Array.from(symbol.childNodes).forEach((child) => group.appendChild(child.cloneNode(true)));
+      use.replaceWith(group);
+    });
+  }
+
+  async function drawSvgElement(ctx, el, x, y, w, h, style) {
+    try {
+      const clone = el.cloneNode(true);
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      resolveSvgUses(clone, document);
+      const xml = new XMLSerializer().serializeToString(clone);
+      const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
+      const image = await loadImageSource(url);
+      const transform = style && style.transform;
+      const flipX = transform && transform !== 'none' && /^matrix\(-/.test(transform);
+      ctx.save();
+      if (flipX) {
+        ctx.translate(x + w, y);
+        ctx.scale(-1, 1);
+        ctx.translate(-x, -y);
+      }
+      ctx.drawImage(image, x, y, w, h);
+      ctx.restore();
+    } catch (error) {
+      console.warn('SVG tidak dapat digambar:', error);
+    }
+  }
+
+  async function drawElementToCanvas(ctx, el, paperRect, inheritedAlpha = 1) {
+    if (!el || el.nodeType !== 1) return;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width && !rect.height) return;
+    const x = rect.left - paperRect.left;
+    const y = rect.top - paperRect.top;
+    const w = rect.width;
+    const h = rect.height;
+    const alpha = inheritedAlpha * (parseFloat(style.opacity) || 1);
+    if (alpha <= 0.001) return;
+    const tag = el.tagName.toLowerCase();
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    drawElementBackground(ctx, style, x, y, w, h);
+    drawElementBorders(ctx, style, x, y, w, h);
+    if (tag === 'img') {
+      await drawImageElement(ctx, el, x, y, w, h, style);
+      ctx.restore();
+      return;
+    }
+    if (tag === 'svg') {
+      await drawSvgElement(ctx, el, x, y, w, h, style);
+      ctx.restore();
+      return;
+    }
+    drawElementText(ctx, el, style, x, y, w, h);
+    ctx.restore();
+
+    /* Anak elemen digambar setelah induk, diurutkan sesuai z-index. */
+    const children = Array.from(el.children)
+      .map((child, index) => ({ child, index, style: window.getComputedStyle(child) }))
+      .filter((item) => item.style.display !== 'none' && item.style.visibility !== 'hidden')
+      .map((item) => ({ ...item, z: Number(item.style.zIndex) || 0 }))
+      .sort((a, b) => (a.z - b.z) || (a.index - b.index));
+    for (const item of children) {
+      await drawElementToCanvas(ctx, item.child, paperRect, alpha);
+    }
+  }
+
+  async function renderSchedulePaperToCanvas(scale = RENDER_SCALE) {
+    const paper = dom.schedulePaper;
+    if (!paper) throw new Error('Dokumen jadwal tidak ditemukan.');
+    const paperRect = paper.getBoundingClientRect();
+    const width = Math.ceil(paperRect.width);
+    const height = Math.ceil(paperRect.height);
+    if (!width || !height) throw new Error('Ukuran dokumen tidak valid.');
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas tidak tersedia.');
+    ctx.scale(scale, scale);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    const paperStyle = window.getComputedStyle(paper);
+    ctx.fillStyle = paperStyle.backgroundColor || '#e7f0fe';
+    roundRectPath(ctx, 0, 0, width, height, elementRadii(paperStyle));
+    ctx.fill();
+
+    /* Garis tepi kertas (border asli dokumen). */
+    const paperBorderWidth = parseFloat(paperStyle.borderTopWidth) || 0;
+    if (paperBorderWidth) {
+      ctx.save();
+      ctx.strokeStyle = paperStyle.borderTopColor;
+      ctx.lineWidth = paperBorderWidth;
+      roundRectPath(
+        ctx,
+        paperBorderWidth / 2,
+        paperBorderWidth / 2,
+        width - paperBorderWidth,
+        height - paperBorderWidth,
+        elementRadii(paperStyle)
+      );
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    roundRectPath(ctx, 0, 0, width, height, elementRadii(paperStyle));
+    ctx.clip();
+
+    /* Bingkai dalam kertas (menggantikan pseudo-element ::after). */
+    const inset = (2.5 * 96) / 25.4;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(10, 58, 102, 0.82)';
+    ctx.lineWidth = 1.5;
+    roundRectPath(ctx, inset, inset, width - inset * 2, height - inset * 2, [4, 4, 4, 4]);
+    ctx.stroke();
+    ctx.restore();
+
+    const children = Array.from(paper.children)
+      .map((child, index) => ({ child, index, style: window.getComputedStyle(child) }))
+      .filter((item) => item.style.display !== 'none' && item.style.visibility !== 'hidden')
+      .map((item) => ({ ...item, z: Number(item.style.zIndex) || 0 }))
+      .sort((a, b) => (a.z - b.z) || (a.index - b.index));
+    for (const item of children) {
+      await drawElementToCanvas(ctx, item.child, paperRect, 1);
+    }
+
+    ctx.restore();
+    return canvas;
+  }
+
+  function canvasToPngBlob(canvas) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Foto PNG tidak dapat dibuat.'));
+      }, 'image/png');
+    });
+  }
+
+  /*
+   * PDF dibuat dari kanvas yang sama dengan PNG, sehingga susunan, warna,
+   * ukuran, dan posisi elemen benar-benar identik.
+   */
+  function createPdfFromCanvas(canvas) {
+    const pageWidth = (200 / 25.4) * 72;
+    const pageHeight = pageWidth * canvas.height / canvas.width;
+    const jpegBytes = dataUrlToBytes(canvas.toDataURL('image/jpeg', 0.95));
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const offsets = [];
+    let byteLength = 0;
+    const append = (data) => {
+      const bytes = typeof data === 'string' ? encoder.encode(data) : data;
+      chunks.push(bytes);
+      byteLength += bytes.length;
+    };
+    const startObject = (number) => {
+      offsets[number] = byteLength;
+      append(`${number} 0 obj\n`);
+    };
+    const endObject = () => append('endobj\n');
+
+    append('%PDF-1.4\n');
+    append(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+    startObject(1);
+    append('<< /Type /Catalog /Pages 2 0 R >>\n');
+    endObject();
+    startObject(2);
+    append('<< /Type /Pages /Kids [3 0 R] /Count 1 >>\n');
+    endObject();
+    startObject(3);
+    append(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pdfNumber(pageWidth)} ${pdfNumber(pageHeight)}] /Resources << /ProcSet [/PDF /ImageC] /XObject << /ImPage 5 0 R >> >> /Contents 4 0 R >>\n`);
+    endObject();
+
+    const content = `q\n${pdfNumber(pageWidth)} 0 0 ${pdfNumber(pageHeight)} 0 0 cm\n/ImPage Do\nQ`;
+    const contentBytes = encoder.encode(content);
+    startObject(4);
+    append(`<< /Length ${contentBytes.length} >>\nstream\n`);
+    append(contentBytes);
+    append('\nendstream\n');
+    endObject();
+
+    startObject(5);
+    append(`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+    append(jpegBytes);
+    append('\nendstream\n');
+    endObject();
+
+    const largestObject = 5;
+    const xrefStart = byteLength;
+    append(`xref\n0 ${largestObject + 1}\n`);
+    append('0000000000 65535 f \n');
+    for (let index = 1; index <= largestObject; index += 1) {
+      append(`${String(offsets[index] || 0).padStart(10, '0')} 00000 n \n`);
+    }
+    append(`trailer\n<< /Size ${largestObject + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+    return new Blob(chunks, { type: 'application/pdf' });
+  }
+
+  async function printScheduleDocument() {
+    renderDocument();
+    try {
+      const canvas = await renderSchedulePaperToCanvas(RENDER_SCALE);
+      const dataUrl = canvas.toDataURL('image/png');
+      const frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+      document.body.appendChild(frame);
+      const frameDoc = frame.contentDocument;
+      if (!frameDoc) throw new Error('Frame cetak tidak tersedia.');
+      frameDoc.open();
+      frameDoc.write('<!DOCTYPE html><html><head><title>Cetak Jadwal</title><style>@page{size:A4 portrait;margin:8mm;}html,body{margin:0;padding:0;}img{display:block;margin:0 auto;width:auto;height:auto;max-width:194mm;max-height:281mm;}</style></head><body></body></html>');
+      frameDoc.close();
+      const image = frameDoc.createElement('img');
+      image.src = dataUrl;
+      image.alt = 'Jadwal Keberangkatan';
+      frameDoc.body.appendChild(image);
+      const trigger = () => {
+        try {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+        } finally {
+          window.setTimeout(() => frame.remove(), 60000);
+        }
+      };
+      if (image.complete) trigger();
+      else image.onload = trigger;
+    } catch (error) {
+      console.error('Cetak gambar gagal, memakai cetak halaman:', error);
+      window.print();
+    }
+  }
+
   function setImageBusy(busy) {
     imageBusy = busy;
     dom.pngBtn.disabled = busy;
@@ -3665,7 +5978,9 @@
       const blob = await createScheduleImageBlob();
       const url = URL.createObjectURL(blob);
       const dateSuffix = state.date ? `-${state.date}` : '';
-      const filename = `Jadwal-Keberangkatan-Batam${dateSuffix}.png`;
+      /* UPDATE: CHANDRA memakai judul JADWAL KEBERANGKATAN tanpa "Batam". */
+      const fileBase = isChandraAccount() ? 'Jadwal-Keberangkatan' : 'Jadwal-Keberangkatan-Batam';
+      const filename = `${fileBase}${dateSuffix}.png`;
       const link = document.createElement('a');
       link.href = url;
       link.download = filename;
@@ -3697,11 +6012,21 @@
 
     try {
       await new Promise((resolve) => window.requestAnimationFrame(resolve));
-      const assets = await preparePdfAssets();
-      const blob = createPdfBlob(assets);
+      renderDocument();
+      let blob;
+      try {
+        const canvas = await renderSchedulePaperToCanvas(RENDER_SCALE);
+        blob = createPdfFromCanvas(canvas);
+      } catch (renderError) {
+        console.error('Render DOM gagal, memakai PDF lama:', renderError);
+        const assets = await preparePdfAssets();
+        blob = createPdfBlob(assets);
+      }
       const url = URL.createObjectURL(blob);
       const dateSuffix = state.date ? `-${state.date}` : '';
-      const filename = `Jadwal-Keberangkatan-Batam${dateSuffix}.pdf`;
+      /* UPDATE: CHANDRA memakai judul JADWAL KEBERANGKATAN tanpa "Batam". */
+      const fileBase = isChandraAccount() ? 'Jadwal-Keberangkatan' : 'Jadwal-Keberangkatan-Batam';
+      const filename = `${fileBase}${dateSuffix}.pdf`;
       const link = document.createElement('a');
       link.href = url;
       link.download = filename;
@@ -3778,6 +6103,8 @@
     newUsername: $('newUsername'),
     newName: $('newName'),
     newPassword: $('newPassword'),
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - masa aktif Unlimited */
+    newExpiry: $('newExpiry'),
     toggleNewPassword: $('toggleNewPassword'),
     createUserBtn: $('createUserBtn'),
     createUserBtnLabel: $('createUserBtnLabel'),
@@ -3957,7 +6284,9 @@
   }
 
   function isUserActive(user) {
-    return Boolean(user.enabled) && Number(user.expiresAt) > serverNow();
+    /* UPDATE: masa aktif UNLIMITED (expiresAt null) selalu dianggap aktif. */
+    const unlimited = user.expiresAt === null || user.expiresAt === undefined;
+    return Boolean(user.enabled) && (unlimited || Number(user.expiresAt) > serverNow());
   }
 
   function initials(name) {
@@ -4289,7 +6618,8 @@
   }
 
   function updateRowState(row, user) {
-    const remaining = Number(user.expiresAt) - serverNow();
+    const unlimited = user.expiresAt === null || user.expiresAt === undefined;
+    const remaining = unlimited ? Number.POSITIVE_INFINITY : Number(user.expiresAt) - serverNow();
     const active = isUserActive(user);
     const pill = row.querySelector('.status-pill');
     if (pill) {
@@ -4299,9 +6629,11 @@
     }
     const countdown = row.querySelector('.countdown');
     if (countdown) {
-      countdown.textContent = formatCountdown(remaining);
-      countdown.classList.toggle('is-expired', remaining <= 0);
-      countdown.classList.toggle('is-soon', remaining > 0 && remaining <= 3 * DAY_MS);
+      /* UPDATE: tampilkan UNLIMITED untuk akun tanpa masa aktif. */
+      countdown.textContent = unlimited ? 'UNLIMITED' : formatCountdown(remaining);
+      countdown.classList.toggle('is-unlimited', unlimited);
+      countdown.classList.toggle('is-expired', !unlimited && remaining <= 0);
+      countdown.classList.toggle('is-soon', !unlimited && remaining > 0 && remaining <= 3 * DAY_MS);
     }
     const toggleBtn = row.querySelector('[data-action="toggle"]');
     if (toggleBtn) {
@@ -4314,14 +6646,18 @@
     const extendBtn = row.querySelector('[data-action="extend"]');
     if (extendBtn) {
       /* Ikon perpanjang hanya aktif setelah masa aktif akun habis. */
-      extendBtn.disabled = active;
-      extendBtn.classList.toggle('is-locked', active);
-      extendBtn.title = active ? 'Masa aktif masih berjalan' : 'Perpanjang masa aktif 30 hari';
+      extendBtn.disabled = active || unlimited;
+      extendBtn.classList.toggle('is-locked', active || unlimited);
+      extendBtn.title = unlimited
+        ? 'Masa aktif UNLIMITED - tidak perlu perpanjangan'
+        : (active ? 'Masa aktif masih berjalan' : 'Perpanjang masa aktif 30 hari');
       extendBtn.setAttribute(
         'aria-label',
-        active
-          ? `Masa aktif ${user.username} masih berjalan`
-          : `Perpanjang masa aktif ${user.username} 30 hari`
+        unlimited
+          ? `Masa aktif ${user.username} tanpa batas`
+          : (active
+            ? `Masa aktif ${user.username} masih berjalan`
+            : `Perpanjang masa aktif ${user.username} 30 hari`)
       );
     }
   }
@@ -4584,6 +6920,8 @@
     const name = els.newName.value.trim();
     const password = els.newPassword.value;
     const ships = readShipRows(els.createShipRows);
+    /* UPDATE: opsi masa aktif Unlimited dari halaman Superadmin. */
+    const unlimited = Boolean(els.newExpiry) && els.newExpiry.value === 'unlimited';
 
     if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) {
       showToast('Username harus 3–32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.', 'error');
@@ -4605,11 +6943,13 @@
     els.createUserBtn.classList.add('is-loading');
     els.createUserBtnLabel.textContent = 'MENYIMPAN...';
     try {
-      const data = await api('/api/admin/users', { method: 'POST', body: { username, name, password, ships } });
+      const data = await api('/api/admin/users', { method: 'POST', body: { username, name, password, ships, unlimited } });
       syncClock(data.serverNow);
       els.createUserForm.reset();
       resetCreateShipRows();
-      showToast(`Akun USER ${data.user.username} berhasil dibuat.`);
+      showToast(unlimited
+        ? `Akun USER ${data.user.username} berhasil dibuat dengan masa aktif UNLIMITED.`
+        : `Akun USER ${data.user.username} berhasil dibuat.`);
       await loadUsers({ silent: true });
       els.newUsername.focus();
     } catch (error) {
