@@ -777,12 +777,16 @@
     while (waSize > 7 && longestAt(waSize) + chromeWidth + safety > maxWaWidth) {
       waSize -= 0.5;
     }
-    const waWidth = Math.min(
+    /*
+     * UPDATE: lebar tiap kotak mengikuti isinya masing-masing.
+     * Font dan tinggi tetap sama agar kedua kotak tetap proporsional.
+     */
+    const widthFor = (value) => Math.min(
       maxWaWidth,
-      Math.max(96, Math.ceil(longestAt(waSize) + chromeWidth + safety))
+      Math.max(96, Math.ceil(measure(value, waSize) + chromeWidth + safety))
     );
-    left.style.width = `${waWidth}px`;
-    right.style.width = `${waWidth}px`;
+    left.style.width = `${widthFor(leftText.textContent)}px`;
+    right.style.width = `${widthFor(rightText.textContent)}px`;
     leftText.style.fontSize = `${waSize}px`;
     rightText.style.fontSize = `${waSize}px`;
   }
@@ -2420,6 +2424,24 @@
     return false;
   }
 
+  /*
+   * UPDATE: AUTO REMOVE WHITE BACKGROUND FOTO KAPAL
+   * Background putih yang menyatu dengan tepi foto dihapus otomatis,
+   * lalu kanvas diperkecil dari hasil yang sudah transparan (bukan dari
+   * sumber asli) agar transparansi tidak hilang.
+   */
+  function shrinkCanvas(source, factor) {
+    const target = document.createElement('canvas');
+    target.width = Math.max(1, Math.round(source.width * factor));
+    target.height = Math.max(1, Math.round(source.height * factor));
+    const context = target.getContext('2d');
+    if (!context) return source;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(source, 0, 0, target.width, target.height);
+    return target;
+  }
+
   async function createPhotoDocumentImage(file) {
     const source = await readFileAsDataUrl(file);
     const image = await loadImageSource(source);
@@ -2429,16 +2451,19 @@
 
     /*
      * Rasio asli dipertahankan penuh; tidak ada crop dan tidak ada peregangan.
-     * UPDATE: mulai dari resolusi tinggi, lalu perkecil bertahap hanya bila
-     * data melebihi batas. Foto transparan tidak pernah dikonversi.
+     * Background putih dihapus pada resolusi tertinggi lebih dulu.
      */
-    let best = '';
-    for (const maxDimension of [1800, 1500, 1200, 1000, 820, 640]) {
-      const canvas = renderPhotoCanvas(image, naturalWidth, naturalHeight, maxDimension);
-      const allowLossy = !canvasHasTransparency(canvas);
+    let canvas = renderPhotoCanvas(image, naturalWidth, naturalHeight, 1800);
+    const context = canvas.getContext('2d');
+    if (context) removeWhiteBackground(canvas, context);
+
+    /* Foto transparan selalu disimpan PNG; foto tanpa alpha boleh dikompresi. */
+    const allowLossy = !canvasHasTransparency(canvas);
+    let best = encodeTransparentPhoto(canvas, allowLossy);
+    while (best.length > PHOTO_MAX_DATA_URL_LENGTH && canvas.width > 480) {
+      canvas = shrinkCanvas(canvas, 0.8);
       const result = encodeTransparentPhoto(canvas, allowLossy);
-      if (!best || result.length < best.length) best = result;
-      if (result.length <= PHOTO_MAX_DATA_URL_LENGTH) return result;
+      if (result.length < best.length) best = result;
     }
     return best;
   }
