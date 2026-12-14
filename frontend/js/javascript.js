@@ -2442,6 +2442,59 @@
     return target;
   }
 
+  /*
+   * UPDATE: AUTO TRIM TRANSPARENT PADDING
+   * Memotong ruang transparan di sekeliling objek kapal. Dengan begitu
+   * tata letak mengikuti ukuran visual kapal, bukan ukuran file gambar
+   * yang masih menyisakan area kosong transparan.
+   */
+  function trimTransparentCanvas(source, padding = 2) {
+    const width = source.width;
+    const height = source.height;
+    if (!width || !height) return source;
+    const context = source.getContext('2d');
+    if (!context) return source;
+    let data;
+    try {
+      data = context.getImageData(0, 0, width, height).data;
+    } catch (error) {
+      return source;
+    }
+
+    let minX = width;
+    let minY = height;
+    let maxX = -1;
+    let maxY = -1;
+    const alphaThreshold = 8;
+    for (let y = 0; y < height; y += 1) {
+      const row = y * width;
+      for (let x = 0; x < width; x += 1) {
+        if (data[(row + x) * 4 + 3] <= alphaThreshold) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX < minX || maxY < minY) return source;
+
+    const left = Math.max(0, minX - padding);
+    const top = Math.max(0, minY - padding);
+    const right = Math.min(width - 1, maxX + padding);
+    const bottom = Math.min(height - 1, maxY + padding);
+    const cropWidth = right - left + 1;
+    const cropHeight = bottom - top + 1;
+    if (cropWidth === width && cropHeight === height) return source;
+
+    const target = document.createElement('canvas');
+    target.width = cropWidth;
+    target.height = cropHeight;
+    const targetContext = target.getContext('2d');
+    if (!targetContext) return source;
+    targetContext.drawImage(source, left, top, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+    return target;
+  }
+
   async function createPhotoDocumentImage(file) {
     const source = await readFileAsDataUrl(file);
     const image = await loadImageSource(source);
@@ -2456,6 +2509,8 @@
     let canvas = renderPhotoCanvas(image, naturalWidth, naturalHeight, 1800);
     const context = canvas.getContext('2d');
     if (context) removeWhiteBackground(canvas, context);
+    /* UPDATE: potong area transparan agar objek kapal rapat dengan elemen lain. */
+    canvas = trimTransparentCanvas(canvas);
 
     /* Foto transparan selalu disimpan PNG; foto tanpa alpha boleh dikompresi. */
     const allowLossy = !canvasHasTransparency(canvas);
