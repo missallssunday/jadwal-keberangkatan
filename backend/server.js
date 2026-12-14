@@ -34,8 +34,12 @@ const EXPIRED_MESSAGE =
 const DISABLED_MESSAGE = 'Akun Anda dinonaktifkan. Hubungi SUPERADMIN.';
 const COMPANY_NAME_KEY = 'company_name';
 const COMPANY_NAME_MAX = 120;
+/* UPDATE: CHANDRA SPECIAL ACCOUNT - nama perusahaan multi-baris & WhatsApp kedua. */
+const COMPANY_NAME_MAX_CHANDRA = 300;
 const COMPANY_WHATSAPP_KEY = 'company_whatsapp';
 const COMPANY_WHATSAPP_MAX = 24;
+const COMPANY_WHATSAPP2_KEY = 'company_whatsapp_2';
+const COMPANY_WHATSAPP_MAX_CHANDRA = 60;
 const COMPANY_INSTAGRAM_KEY = 'company_instagram';
 const COMPANY_INSTAGRAM_MAX = 40;
 const SHIP_NAME_MAX = 60;
@@ -232,6 +236,11 @@ function publicUser(row) {
   };
 }
 
+/* UPDATE: CHANDRA SPECIAL ACCOUNT - akun USER khusus, bukan SUPERADMIN. */
+function isChandraAccount(user) {
+  return String((user && user.username) || '').trim().toUpperCase() === 'CHANDRA';
+}
+
 /* Membersihkan daftar nama kapal: trim, buang kosong, dan hilangkan duplikat. */
 function parseShipNames(value) {
   if (value === undefined) return { ships: [] };
@@ -284,7 +293,8 @@ function authenticate(req) {
         error: { status: 401, message: DISABLED_MESSAGE, code: 'ACCOUNT_DISABLED' }
       };
     }
-    if (!user.expires_at || Number(user.expires_at) <= Date.now()) {
+    /* UPDATE: expires_at null berarti akun UNLIMITED (tanpa kedaluwarsa). */
+    if (user.expires_at !== null && user.expires_at !== undefined && Number(user.expires_at) <= Date.now()) {
       db.deleteUserSessions(user.id);
       return {
         error: { status: 401, message: EXPIRED_MESSAGE, code: 'ACCOUNT_EXPIRED' }
@@ -433,7 +443,8 @@ async function handleLogin(req, res) {
       });
       return;
     }
-    if (!user.expires_at || Number(user.expires_at) <= Date.now()) {
+    /* UPDATE: expires_at null berarti akun UNLIMITED (tanpa kedaluwarsa). */
+    if (user.expires_at !== null && user.expires_at !== undefined && Number(user.expires_at) <= Date.now()) {
       sendJson(res, 403, {
         message: EXPIRED_MESSAGE,
         code: 'ACCOUNT_EXPIRED'
@@ -485,6 +496,7 @@ function publicSettings(userId) {
   return {
     companyName: db.getUserSetting(userId, COMPANY_NAME_KEY) || '',
     whatsapp: db.getUserSetting(userId, COMPANY_WHATSAPP_KEY) || '',
+    whatsapp2: db.getUserSetting(userId, COMPANY_WHATSAPP2_KEY) || '',
     instagram: db.getUserSetting(userId, COMPANY_INSTAGRAM_KEY) || ''
   };
 }
@@ -504,15 +516,25 @@ async function handleUpdateSettings(req, res, auth) {
   }
 
   const pending = [];
+  const specialAccount = isChandraAccount(auth.user);
   if (body.companyName !== undefined) {
     if (typeof body.companyName !== 'string') {
       sendJson(res, 400, { message: 'Nama perusahaan tidak valid.', field: 'companyName' });
       return;
     }
-    const companyName = body.companyName.replace(/\s+/g, ' ').trim();
-    if (companyName.length > COMPANY_NAME_MAX) {
+    /* UPDATE: CHANDRA boleh memakai beberapa baris; Enter tidak diubah menjadi spasi. */
+    const companyName = specialAccount
+      ? body.companyName
+        .replace(/\r\n?/g, '\n')
+        .split('\n')
+        .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+        .join('\n')
+        .trim()
+      : body.companyName.replace(/\s+/g, ' ').trim();
+    const companyMax = specialAccount ? COMPANY_NAME_MAX_CHANDRA : COMPANY_NAME_MAX;
+    if (companyName.length > companyMax) {
       sendJson(res, 400, {
-        message: `Nama perusahaan maksimal ${COMPANY_NAME_MAX} karakter.`,
+        message: `Nama perusahaan maksimal ${companyMax} karakter.`,
         field: 'companyName'
       });
       return;
@@ -525,14 +547,31 @@ async function handleUpdateSettings(req, res, auth) {
       return;
     }
     const whatsapp = body.whatsapp.replace(/\s+/g, ' ').trim();
-    if (whatsapp.length > COMPANY_WHATSAPP_MAX) {
+    const whatsappMax = specialAccount ? COMPANY_WHATSAPP_MAX_CHANDRA : COMPANY_WHATSAPP_MAX;
+    if (whatsapp.length > whatsappMax) {
       sendJson(res, 400, {
-        message: `Nomor WhatsApp maksimal ${COMPANY_WHATSAPP_MAX} karakter.`,
+        message: `Nomor WhatsApp maksimal ${whatsappMax} karakter.`,
         field: 'whatsapp'
       });
       return;
     }
     pending.push([COMPANY_WHATSAPP_KEY, whatsapp]);
+  }
+  /* UPDATE: CHANDRA SPECIAL ACCOUNT - WhatsApp kedua (boleh huruf, spasi, tanda hubung). */
+  if (body.whatsapp2 !== undefined && specialAccount) {
+    if (typeof body.whatsapp2 !== 'string') {
+      sendJson(res, 400, { message: 'Nomor WhatsApp kedua tidak valid.', field: 'whatsapp2' });
+      return;
+    }
+    const whatsapp2 = body.whatsapp2.replace(/\s+/g, ' ').trim();
+    if (whatsapp2.length > COMPANY_WHATSAPP_MAX_CHANDRA) {
+      sendJson(res, 400, {
+        message: `Nomor WhatsApp kedua maksimal ${COMPANY_WHATSAPP_MAX_CHANDRA} karakter.`,
+        field: 'whatsapp2'
+      });
+      return;
+    }
+    pending.push([COMPANY_WHATSAPP2_KEY, whatsapp2]);
   }
   if (body.instagram !== undefined) {
     if (typeof body.instagram !== 'string') {
@@ -719,7 +758,9 @@ async function handleCreateUser(req, res) {
       username,
       name,
       passwordHash: hashPassword(password),
-      ships: parsedShips.ships
+      ships: parsedShips.ships,
+      /* UPDATE: akun UNLIMITED tanpa tanggal kedaluwarsa. */
+      unlimited: body.unlimited === true
     });
     sendJson(res, 201, { user: publicUser(user), serverNow: Date.now() });
   } catch (error) {
@@ -753,6 +794,15 @@ async function handleExtendUser(req, res, target) {
     return;
   }
   const now = Date.now();
+  /* UPDATE: akun UNLIMITED tidak dapat / tidak perlu diperpanjang. */
+  if (target.expires_at === null || target.expires_at === undefined) {
+    sendJson(res, 409, {
+      message: 'Akun ini memiliki masa aktif UNLIMITED dan tidak perlu diperpanjang.',
+      code: 'UNLIMITED',
+      serverNow: now
+    });
+    return;
+  }
   const expiresAt = Number(target.expires_at) || 0;
   /* Perpanjangan hanya boleh setelah masa aktif sebelumnya benar-benar habis. */
   if (expiresAt > now) {
