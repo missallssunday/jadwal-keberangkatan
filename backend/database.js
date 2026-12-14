@@ -235,9 +235,10 @@ function createDatabase(config) {
     listUsers() {
       return statements.listUsers.all();
     },
-    createUser({ username, name, passwordHash, ships }) {
+    createUser({ username, name, passwordHash, ships, unlimited }) {
       const now = Date.now();
-      const expiresAt = now + config.userDurationDays * DAY_MS;
+      /* UPDATE: akun UNLIMITED tidak memiliki tanggal kedaluwarsa. */
+      const expiresAt = unlimited ? null : now + config.userDurationDays * DAY_MS;
       db.exec('BEGIN');
       try {
         const info = statements.insertUser.run(
