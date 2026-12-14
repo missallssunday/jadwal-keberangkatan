@@ -6,7 +6,7 @@
  * - Halaman dan aset statis memakai network-first agar pembaruan langsung terpakai.
  * - Gambar/ikon memakai cache-first agar aplikasi tetap ringan saat dibuka ulang.
  */
-const CACHE_NAME = 'jadwal-keberangkatan-v4';
+const CACHE_NAME = 'jadwal-keberangkatan-v9';
 const APP_SHELL = [
   '/',
   '/index.html',
