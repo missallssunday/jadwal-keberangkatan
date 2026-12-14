@@ -95,9 +95,10 @@ export function createDatabase(d1, config) {
       return map;
     },
 
-    async createUser({ username, name, passwordHash, ships }) {
+    async createUser({ username, name, passwordHash, ships, unlimited }) {
       const now = Date.now();
-      const expiresAt = now + config.userDurationDays * DAY_MS;
+      /* UPDATE: akun UNLIMITED tidak memiliki tanggal kedaluwarsa. */
+      const expiresAt = unlimited ? null : now + config.userDurationDays * DAY_MS;
       const usernameKey = String(username).toLowerCase();
       const list = Array.isArray(ships) ? ships : [];
 
