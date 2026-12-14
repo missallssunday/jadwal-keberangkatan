@@ -420,7 +420,7 @@
     .logo-action { margin-top: 11px; }
     .button-row { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
     .company-field { margin-top: 18px; }
-    .company-field input, .company-social-field input {
+    .company-field input, .company-field textarea, .company-social-field input {
       width: 100%;
       height: 44px;
       padding: 0 13px;
@@ -431,8 +431,18 @@
       font-size: 12.5px;
       transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
     }
-    .company-field input:hover, .company-social-field input:hover { border-color: #b6c8d4; }
-    .company-field input:focus, .company-social-field input:focus {
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - textarea nama perusahaan multi-baris */
+    .company-field textarea {
+      height: auto;
+      min-height: 76px;
+      padding: 11px 13px;
+      line-height: 1.5;
+      resize: vertical;
+      font-family: inherit;
+      white-space: pre-wrap;
+    }
+    .company-field input:hover, .company-field textarea:hover, .company-social-field input:hover { border-color: #b6c8d4; }
+    .company-field input:focus, .company-field textarea:focus, .company-social-field input:focus {
       outline: none;
       border-color: var(--teal-600);
       background: #fff;
@@ -453,6 +463,8 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - dua form WhatsApp + Instagram */
+    body.is-chandra-account .company-social-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .company-social-field { min-width: 0; }
     .company-social-field label {
       display: block;
@@ -736,6 +748,114 @@
     }
     .builder-note .icon { width: 13px; height: 13px; }
 
+    /*
+     * UPDATE: CHANDRA SPECIAL ACCOUNT
+     * Form dua arah: Tanjung Balai - Harbour Bay (kiri) dan
+     * Harbour Bay - Tanjung Balai (kanan). Dua kolom di desktop,
+     * ditumpuk vertikal di mobile.
+     */
+    .chandra-builder {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
+      align-items: start;
+      margin-top: 18px;
+    }
+    .chandra-builder[hidden] { display: none; }
+    .chandra-gap { display: block; }
+    .chandra-panel {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fbfdff 0%, #f5fafc 100%);
+      box-shadow: 0 10px 24px -22px rgba(6, 44, 74, 0.45);
+    }
+    .chandra-panel--left { border-top: 3px solid #1b5f8e; }
+    .chandra-panel--right { border-top: 3px solid var(--gold); }
+    .chandra-panel-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e8f0f4;
+    }
+    .chandra-panel-icon {
+      display: grid;
+      place-items: center;
+      width: 31px;
+      height: 31px;
+      flex: 0 0 auto;
+      color: #0b3f63;
+      border: 1px solid #d5e6f4;
+      border-radius: 9px;
+      background: #e8f1fa;
+    }
+    .chandra-panel-icon .icon { width: 16px; height: 16px; }
+    .chandra-panel-title {
+      margin: 0;
+      color: var(--navy-900);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+    }
+    .chandra-panel-head > div > span {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted-light);
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .chandra-panel-count {
+      margin-left: auto;
+      flex: 0 0 auto;
+      padding: 4px 8px;
+      color: var(--teal-700);
+      border: 1px solid #cfe4e7;
+      border-radius: 999px;
+      background: #f3fafb;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .chandra-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .chandra-row {
+      display: grid;
+      grid-template-columns: 70px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 10px;
+      border: 1px solid #e3edf2;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .chandra-time {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      color: var(--navy-900);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .chandra-time strong { font-size: 14.5px; line-height: 1; }
+    .chandra-time span { color: var(--muted-light); font-size: 8px; font-weight: 750; }
+    .chandra-row-actions { display: flex; gap: 5px; }
+    .chandra-row-actions .entry-action { min-height: 32px; padding: 0 7px; }
+    .chandra-add { width: 100%; margin-top: 10px; justify-content: center; }
+    .chandra-empty {
+      margin: 0;
+      padding: 18px 10px;
+      color: var(--muted-light);
+      border: 1px dashed #dbe6ee;
+      border-radius: 10px;
+      background: #fbfdfe;
+      font-size: 10.5px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
     /* Form action footer */
     .form-actions {
       display: flex;
@@ -860,7 +980,34 @@
       font-weight: 800;
       letter-spacing: 0.065em;
       text-transform: uppercase;
+      /* UPDATE: CHANDRA SPECIAL ACCOUNT - pertahankan susunan baris input */
+      white-space: pre-line;
+      overflow-wrap: anywhere;
     }
+    /*
+     * UPDATE: COMPANY POSITION
+     * Area khusus nama perusahaan di bawah tabel jadwal. Baris baru dari
+     * input pengguna tetap dipertahankan dan teks tidak keluar dari area.
+     */
+    .doc-company-footer {
+      width: 100%;
+      margin: 9px 0 0;
+      padding: 8px 12px;
+      color: #082f52;
+      border-top: 2px solid #d4a017;
+      border-radius: 0 0 8px 8px;
+      background: rgba(255, 255, 255, 0.55);
+      font-family: var(--ff-doc);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.055em;
+      line-height: 1.4;
+      text-align: center;
+      text-transform: uppercase;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    .doc-company-footer[hidden] { display: none; }
     .doc-rule {
       display: block;
       width: 100%;
@@ -969,7 +1116,7 @@
       justify-content: center;
       box-sizing: border-box;
       padding: 0 8%;
-      opacity: 0.15;
+      opacity: 0.07;
       pointer-events: none;
     }
     .doc-watermark[hidden] { display: none; }
@@ -1138,8 +1285,15 @@
       margin: 0 auto;
       object-fit: contain;
       object-position: center;
-      background: transparent;
+      /* UPDATE: foto kapal transparan tetap transparan di semua ukuran layar */
+      background: transparent !important;
+      border: 0;
+      box-shadow: none;
     }
+    /* UPDATE: tidak ada bidang warna di belakang foto kapal */
+    .doc-photo,
+    .doc-photo img,
+    .photo-frame img { background-color: transparent !important; }
     .schedule-paper.has-doc-photo { padding-bottom: 6mm; }
 
     /* Penutup dokumen: terima kasih dan sosial media */
@@ -1147,10 +1301,12 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       margin-top: 4mm;
       text-align: center;
     }
+    /* UPDATE: jarak TERIMA KASIH lebih dekat ke foto kapal */
+    .schedule-paper.has-doc-photo .doc-closing { margin-top: 1.6mm; }
     .doc-thanks {
       display: inline-flex;
       align-items: center;
@@ -1185,6 +1341,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      width: 100%;
       max-width: 100%;
     }
     .doc-social[hidden] { display: none; }
@@ -1192,10 +1349,10 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       min-width: 0;
       max-width: 100%;
-      padding: 5px 13px;
+      padding: 7px 16px;
       color: #ffffff;
       border: 1px solid rgba(3, 28, 44, 0.45);
       border-radius: 999px;
@@ -1203,40 +1360,388 @@
       box-shadow:
         0 1px 0 rgba(255, 255, 255, 0.16) inset,
         0 2px 5px -2px rgba(4, 35, 54, 0.5);
-      font-size: 12px;
+      /* UPDATE: ukuran tulisan WhatsApp & Instagram diperbesar (semua akun) */
+      font-size: 14.5px;
       font-weight: 700;
       letter-spacing: 0.015em;
-      line-height: 1.15;
-      white-space: nowrap;
+      line-height: 1.2;
+      white-space: normal;
+      flex-wrap: wrap;
+      row-gap: 5px;
     }
     .doc-social-item {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       min-width: 0;
     }
     .doc-social-item[hidden] { display: none; }
     .doc-social-icon {
-      width: 15px;
-      height: 15px;
+      width: 18px;
+      height: 18px;
       flex: 0 0 auto;
       overflow: visible;
     }
     .doc-social-text {
       overflow: hidden;
       color: #ffffff;
-      font-size: 12px;
+      font-size: 14.5px;
       text-overflow: ellipsis;
     }
     .doc-social-divider {
       flex: 0 0 auto;
       color: rgba(255, 255, 255, 0.62);
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 400;
       line-height: 1;
     }
     .doc-social-divider[hidden] { display: none; }
+    /* UPDATE: CHANDRA SPECIAL ACCOUNT - dua WhatsApp ditumpuk rapi */
+    .schedule-paper.is-chandra .doc-social-badge {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      border-radius: 14px;
+      padding: 9px 16px;
+    }
+    .schedule-paper.is-chandra .doc-social-item { justify-content: flex-start; }
+    .schedule-paper.is-chandra .doc-social-divider { display: none !important; }
+
+    /*
+     * UPDATE: SOCIAL MEDIA LAYOUT
+     * Tiga bagian terpisah: WhatsApp kiri, Instagram + keterangan di tengah,
+     * dan WhatsApp kanan. Masing-masing memiliki area sendiri.
+     */
+    .doc-social-triple {
+      /* UPDATE: WHATSAPP LEFT RIGHT ALIGNMENT - kotak di tepi, celah tipis. */
+      position: relative;
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      /* UPDATE: WHATSAPP BOX SIZE CONSISTENCY - tinggi ketiga kotak lebih compact. */
+      height: 30px;
+    }
+    .doc-social-triple[hidden] { display: none; }
+    .doc-social-badge[hidden] { display: none; }
+    .doc-social-card[hidden] { display: none; }
+    .doc-social-card {
+      position: absolute;
+      top: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      height: 30px;
+      padding: 0 7px;
+      color: #ffffff;
+      border: 1px solid rgba(212, 160, 23, 0.7);
+      border-radius: 9px;
+      background: linear-gradient(180deg, #0d4a6b 0%, #062f4b 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .doc-social-card--wa { justify-content: flex-start; }
+    .doc-social-card--left { left: 0; }
+    .doc-social-card--right {
+      right: 0;
+      flex-direction: row-reverse;
+      justify-content: flex-start;
+      text-align: right;
+    }
+    .doc-social-card--ig {
+      left: 50%;
+      transform: translateX(-50%);
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      text-align: center;
+    }
+    .doc-social-ig-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      white-space: nowrap;
+    }
+    .doc-social-card .doc-social-text {
+      font-size: 12.5px;
+      /* UPDATE: WHATSAPP BOX SIZE CONSISTENCY - selalu satu baris. */
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: clip;
+    }
+    .doc-social-cab {
+      color: #f4d9a4;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      line-height: 1.25;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+    .doc-social-cab:empty { display: none; }
+
+    /*
+     * UPDATE: CHANDRA SPECIAL ACCOUNT
+     * Hasil jadwal dua arah: dua tabel berdampingan dengan jarak pemisah.
+     * Tabel kiri = Jam | Kapal, tabel kanan = Kapal | Jam.
+     */
+    .doc-dual {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 12mm minmax(0, 1fr);
+      align-items: start;
+      margin-top: 18px;
+    }
+    .doc-dual[hidden] { display: none; }
+    .doc-dual-gap { display: block; }
+    .doc-dual-col {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      padding: 8px;
+      overflow: hidden;
+      border: 1px solid #cfddec;
+      border-radius: 10px;
+      background: #fcfdff;
+      box-shadow:
+        0 18px 34px -26px rgba(6, 44, 74, 0.5),
+        0 7px 14px -11px rgba(6, 44, 74, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .doc-dual-title {
+      margin: 0;
+      padding: 8px 6px;
+      color: #ffffff;
+      border-bottom: 2px solid var(--brand-red);
+      border-radius: 6px 6px 0 0;
+      background: linear-gradient(180deg, #0a3b5e 0%, #062c4a 100%);
+      font-size: 10.5px;
+      line-height: 1.25;
+      font-weight: 800;
+      letter-spacing: 0.035em;
+      text-align: center;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+    .doc-dual-head,
+    .doc-dual-row {
+      display: grid;
+      grid-template-columns: 38% 62%;
+      align-items: center;
+    }
+    .doc-dual-head--right,
+    .doc-dual-row--right { grid-template-columns: 62% 38%; }
+    .doc-dual-head {
+      height: 30px;
+      color: #ffffff;
+      background: #0a3b5e;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-align: center;
+    }
+    .doc-dual-head span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: stretch;
+      min-width: 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .doc-dual-head span:last-child { border-right: 0; }
+    .doc-dual-body { background: #ffffff; }
+    .doc-dual-row { min-height: 33px; border-top: 1px solid #e1e9f0; }
+    .doc-dual-row:nth-child(odd) { background: #f8fbfe; }
+    .doc-dual-cell {
+      min-width: 0;
+      padding: 7px 8px;
+      font-size: 10.8px;
+      line-height: 1.25;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .doc-dual-cell--time {
+      color: #8a1016;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .doc-dual-cell--time small {
+      margin-left: 2px;
+      color: #a33;
+      font-size: 7.4px;
+      font-weight: 700;
+    }
+    .doc-dual-cell--name { color: #0b3f63; font-weight: 700; }
+    .doc-dual-cell--name.is-empty { color: #8d9aa3; font-style: italic; font-weight: 500; }
+    .doc-dual-empty {
+      margin: 0;
+      padding: 16px 8px;
+      color: #8d9aa3;
+      font-size: 10px;
+      font-style: italic;
+      text-align: center;
+    }
+    .doc-dual-watermark {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      /* UPDATE: CENTER LOGO WATERMARK VISIBILITY - terlihat samar, tetap jelas di belakang tabel. */
+      opacity: 0.1;
+      pointer-events: none;
+    }
+    .doc-dual-watermark img {
+      max-width: 55%;
+      max-height: 78%;
+      object-fit: contain;
+    }
+    .doc-dual-watermark img[hidden] { display: none; }
+
+    /*
+     * UPDATE: DUAL TABLE DESIGN
+     * Tabel kiri: Jam (putih, teks hitam) + Nama Kapal (biru cerah, teks putih).
+     * Tabel kanan: Nama Kapal (navy, teks putih) + Jam (putih, teks hitam).
+     * Garis tepi emas, ukuran kolom dan tinggi baris konsisten.
+     */
+    .doc-dual-col {
+      padding: 0;
+      border: 2px solid #d4a017;
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow:
+        0 0 0 1px rgba(212, 160, 23, 0.28),
+        0 18px 34px -26px rgba(6, 44, 74, 0.5),
+        0 7px 14px -11px rgba(6, 44, 74, 0.28);
+    }
+    .doc-dual-title {
+      margin: 0;
+      padding: 9px 6px;
+      border-bottom: 2px solid #d4a017;
+      border-radius: 7px 7px 0 0;
+      background: linear-gradient(180deg, #062c4a 0%, #0a3b5e 100%);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+    }
+    .doc-dual-head {
+      height: 31px;
+      color: #ffffff;
+      background: #ffffff;
+      font-size: 9.5px;
+    }
+    .doc-dual-head span {
+      height: 100%;
+      border-right: 1px solid #d4a017;
+    }
+    .doc-dual-head span:last-child { border-right: 0; }
+    .doc-dual-head--left span:first-child { color: #111111; background: #ffffff; }
+    .doc-dual-head--left span:last-child { color: #ffffff; background: #0b74d1; }
+    .doc-dual-head--right span:first-child { color: #ffffff; background: #062c4a; }
+    .doc-dual-head--right span:last-child { color: #111111; background: #ffffff; }
+    .doc-dual-body { background: #ffffff; }
+    .doc-dual-row {
+      min-height: 34px;
+      border-top: 1px solid #e6c86a;
+    }
+    .doc-dual-row:nth-child(odd) { background: transparent; }
+    .doc-dual-row:first-child { border-top: 0; }
+    .doc-dual-cell {
+      height: 100%;
+      padding: 8px;
+      font-size: 10.8px;
+      line-height: 1.25;
+    }
+    .doc-dual-row--left .doc-dual-cell--time { color: #111111; background: #ffffff; }
+    .doc-dual-row--left .doc-dual-cell--name { color: #ffffff; background: #0b74d1; }
+    .doc-dual-row--right .doc-dual-cell--name { color: #ffffff; background: #062c4a; }
+    .doc-dual-row--right .doc-dual-cell--time { color: #111111; background: #ffffff; }
+    .doc-dual-cell--time {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .doc-dual-cell--time small { color: inherit; opacity: 0.72; }
+    .doc-dual-cell--name { font-weight: 700; }
+    .doc-dual-cell--name.is-empty { font-style: italic; font-weight: 500; opacity: 0.8; }
+    .doc-dual-empty {
+      margin: 0;
+      padding: 16px 8px;
+      color: #8d9aa3;
+      background: #ffffff;
+      font-size: 10px;
+      font-style: italic;
+      text-align: center;
+    }
+
+    /*
+     * UPDATE: CHANDRA SEPARATE SCHEDULE TABLES
+     * Setiap jam keberangkatan menjadi tabel kecil tersendiri dengan garis
+     * emas lengkap. Tabel kiri: Jam biru + Kapal putih. Tabel kanan:
+     * Kapal navy + Jam putih.
+     */
+    .doc-dual-title.doc-dual-title--left {
+      background: linear-gradient(180deg, #0b74d1 0%, #075aa8 100%);
+    }
+    .doc-dual-title.doc-dual-title--right {
+      background: linear-gradient(180deg, #062c4a 0%, #0a3b5e 100%);
+    }
+    .doc-dual-body {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 6px;
+      background: #ffffff;
+    }
+    .doc-mini {
+      display: grid;
+      grid-template-columns: 38% 62%;
+      min-height: 34px;
+      overflow: hidden;
+      border: 1.5px solid #d4a017;
+      border-radius: 6px;
+      background: #ffffff;
+    }
+    .doc-mini--right { grid-template-columns: 62% 38%; }
+    .doc-mini > span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      padding: 6px 5px;
+      font-size: 10.8px;
+      line-height: 1.2;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .doc-mini-time {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .doc-mini-name { font-weight: 700; }
+    .doc-mini-name.is-empty { font-style: italic; font-weight: 500; }
+    .doc-mini--left .doc-mini-time {
+      color: #ffffff;
+      background: #0b74d1;
+      border-right: 1.5px solid #d4a017;
+    }
+    .doc-mini--left .doc-mini-name { color: #111111; background: #ffffff; }
+    /* UPDATE: CHANDRA HARBOUR BAY TABLE COLORS - Nama Kapal putih/hitam, Jam biru/putih. */
+    .doc-mini--right .doc-mini-name {
+      color: #111111;
+      background: #ffffff;
+      border-right: 1.5px solid #d4a017;
+    }
+    .doc-mini--right .doc-mini-time { color: #ffffff; background: #062c4a; }
 
 
     /* Foto kapal & logo */
@@ -1563,6 +2068,10 @@
       .paper-caption .scroll-hint { display: inline-flex; }
       .paper-scroll { overflow-x: auto; }
       .schedule-paper { width: 200mm; min-width: 680px; min-height: 0; }
+      /* UPDATE: CHANDRA SPECIAL ACCOUNT - form dua arah ditumpuk di layar kecil */
+      .chandra-builder { grid-template-columns: 1fr; gap: 14px; }
+      .chandra-gap { display: none; }
+      body.is-chandra-account .company-social-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 700px) {
       .header-inner { flex-wrap: wrap; gap: 14px; padding: 15px 18px 16px; }
@@ -1615,6 +2124,11 @@
       .paper-caption .scroll-hint { max-width: 145px; text-align: right; line-height: 1.35; }
       .paper-scroll { padding-bottom: 22px; }
       .site-footer { flex-direction: column; align-items: center; gap: 4px; padding: 0 16px 24px; }
+      /*
+       * Dokumen jadwal memakai lebar kertas tetap (200mm) agar hasil tampilan,
+       * cetak, PNG, dan PDF identik di Desktop maupun Mobile. Tidak ada
+       * pengecilan font khusus mobile pada isi dokumen.
+       */
     }
     @media (max-width: 560px) {
       .paper-caption { padding: 0 2px; }
@@ -1673,6 +2187,10 @@
         break-inside: auto;
       }
       .doc-schedule { overflow: visible !important; }
+      .doc-dual { overflow: visible !important; break-inside: avoid; page-break-inside: avoid; }
+      .doc-dual-col,
+      .doc-company-footer,
+      .doc-social-triple { break-inside: avoid; page-break-inside: avoid; }
       .schedule-paper::after { display: none !important; }
       .doc-schedule-body {
         display: block !important;
@@ -1681,7 +2199,7 @@
       }
       .doc-row { break-inside: avoid; page-break-inside: avoid; }
       .doc-schedule-head { break-after: avoid; page-break-after: avoid; }
-      .doc-watermark { opacity: 0.15 !important; }
+      .doc-watermark { opacity: 0.07 !important; }
       .doc-photo { break-inside: avoid; page-break-inside: avoid; }
       .schedule-paper.has-doc-photo { padding-bottom: 2.5mm !important; }
       .doc-rule { width: 100%; }
