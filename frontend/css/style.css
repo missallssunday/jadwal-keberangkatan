@@ -1043,6 +1043,9 @@
       justify-content: center;
       width: fit-content;
       max-width: 100%;
+      /* UPDATE: tanggal selalu satu baris, termasuk tahun, di layar maupun hasil unduhan. */
+      white-space: nowrap;
+      flex-wrap: nowrap;
       margin: 7px auto 0;
       padding: 4px 13px;
       color: var(--doc-navy);
